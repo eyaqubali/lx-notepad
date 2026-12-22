@@ -1,0 +1,27 @@
+[package]
+name = "lx-notepad"
+version = "0.1.0"
+edition = "2024"
+description = "Lx Notepad by Progomon — Secure, offline plain-text notes app for any Linux user"
+authors = ["eyaqubali <https://eyaqubali.com>"]
+homepage = "https://progomon.com"
+license = "MIT"
+
+[dependencies]
+gtk4 = { version = "0.11", features = ["v4_16"] }
+libadwaita = { version = "0.9", features = ["v1_6"] }
+sourceview5 = { version = "0.11", features = ["v5_12"] }
+unicode-segmentation = "1.14"
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher"] }
+argon2 = "0.6"
+chacha20poly1305 = "0.11"
+zeroize = { version = "1.9", features = ["derive"] }
+getrandom = "0.4"
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

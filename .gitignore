@@ -1,0 +1,25 @@
+# Rust build artifacts
+/target/
+
+# Local package & installer outputs (publish these on GitHub Releases instead)
+/dist/
+*.deb
+*.AppImage
+
+# Local encrypted vaults, backups, and temporary files
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.ppbackup
+vault.bin
+auto_key.bin
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

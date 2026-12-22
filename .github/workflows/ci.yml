@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config desktop-file-utils \
+            libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libssl-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Validate desktop entry
+        run: desktop-file-validate data/com.progomon.LxNotepad.desktop
+
+      - name: Run unit & stress tests (release)
+        run: cargo test --release --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked

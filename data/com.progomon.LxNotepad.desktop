@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=Lx Notepad
+GenericName=Plain-Text Notes
+Comment=Lx Notepad by Progomon — Secure, offline plain-text notes editor for Linux
+Exec=lx-notepad %F
+Icon=com.progomon.LxNotepad
+Terminal=false
+Type=Application
+Categories=Utility;TextEditor;GTK;
+StartupNotify=true
+# Verified against Ubuntu 26.04 shared-mime-info (/usr/share/mime/globs2).
+# Note: .ts is intentionally listed under text/vnd.trolltech.linguist rather than
+# video/mp2t to avoid claiming MPEG transport stream video files.
+# .ini and .conf have no dedicated globs in shared-mime-info and fall back to text/plain.
+MimeType=text/plain;text/markdown;text/x-log;text/csv;text/tab-separated-values;application/json;application/xml;application/yaml;application/toml;application/x-shellscript;text/x-python;text/x-python3;text/javascript;text/vnd.trolltech.linguist;text/html;application/xhtml+xml;text/css;text/rust;application/vnd.dart;text/x-kotlin;text/x-java;text/x-csrc;text/x-c++src;text/x-chdr;application/sql;application/x-subrip;text/vtt;
+Keywords=lx notepad;notepad;notes;plain text;encrypted;offline;editor;progomon;eyaqubali;

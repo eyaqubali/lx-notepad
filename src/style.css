@@ -1,0 +1,664 @@
+/* Progopad — clean, flat, borderless lifted top tabs matching reference geometry. */
+
+/* ---------- Light palette ---------- */
+window.progopad-light {
+    background-color: #FFFFFF;
+    color: #1F242B;
+}
+
+window.progopad-light .progopad-titlebar {
+    background-color: #EBF0F4;
+    color: #1F242B;
+    box-shadow: inset 0 -1px 0 0 rgba(31, 36, 43, 0.05);
+}
+
+window.progopad-light .progopad-tab {
+    background-color: transparent;
+    color: #525C68;
+    border: none;
+    box-shadow: none;
+}
+
+window.progopad-light .progopad-tab:hover:not(.active) {
+    background-color: rgba(31, 36, 43, 0.05);
+    color: #1F242B;
+}
+
+window.progopad-light .progopad-tab.active {
+    background-color: #FFFFFF;
+    color: #1F242B;
+    border: none;
+    box-shadow:
+        0 -1px 4px -1px rgba(15, 23, 32, 0.08),
+        -1px 0 3px -2px rgba(15, 23, 32, 0.06),
+        1px 0 3px -2px rgba(15, 23, 32, 0.06);
+}
+
+window.progopad-light .progopad-tab-sep {
+    background-color: rgba(31, 36, 43, 0.14);
+}
+
+window.progopad-light .progopad-tab-close {
+    color: #6B7582;
+}
+
+window.progopad-light .progopad-tab-close:hover {
+    background-color: rgba(31, 36, 43, 0.08);
+    color: #1F242B;
+}
+
+window.progopad-light .progopad-new-tab-btn {
+    color: #3E4752;
+}
+
+window.progopad-light .progopad-new-tab-btn:hover {
+    background-color: rgba(31, 36, 43, 0.07);
+    color: #1F242B;
+}
+
+window.progopad-light .progopad-menubar-row {
+    background-color: #FFFFFF;
+    color: #1F242B;
+    border-bottom: 1px solid #EAECEF;
+}
+
+window.progopad-light menubar.progopad-menubar > item:hover,
+window.progopad-light menubar.progopad-menubar > item:selected,
+window.progopad-light .progopad-settings-btn:hover {
+    background-color: rgba(31, 36, 43, 0.06);
+}
+
+window.progopad-light .progopad-editor-scroll,
+window.progopad-light textview.progopad-editor,
+window.progopad-light textview.progopad-editor text,
+window.progopad-light textview.progopad-editor border {
+    background-color: #FFFFFF;
+    color: #1F242B;
+}
+
+window.progopad-light textview.progopad-editor selection,
+window.progopad-light textview.progopad-editor text selection {
+    background-color: #CBE4E6;
+    color: #112A2E;
+}
+
+window.progopad-light .progopad-statusbar {
+    background-color: #F4F6F8;
+    color: #525C68;
+    border-top: 1px solid #E4E8EC;
+}
+
+window.progopad-light .progopad-status-sep {
+    background-color: #D5DCE3;
+}
+
+window.progopad-light button.progopad-status-btn:hover {
+    background-color: rgba(31, 36, 43, 0.06);
+    color: #1F242B;
+}
+
+/* ---------- Dark palette ---------- */
+window.progopad-dark {
+    background-color: #21252B;
+    color: #E6EBF0;
+}
+
+window.progopad-dark .progopad-titlebar {
+    background-color: #16191D;
+    color: #E6EBF0;
+    box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
+}
+
+window.progopad-dark .progopad-tab {
+    background-color: transparent;
+    color: #9AA5B1;
+    border: none;
+    box-shadow: none;
+}
+
+window.progopad-dark .progopad-tab:hover:not(.active) {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #E6EBF0;
+}
+
+window.progopad-dark .progopad-tab.active {
+    background-color: #21252B;
+    color: #F0F4F8;
+    border: none;
+    box-shadow:
+        0 -1px 5px -1px rgba(0, 0, 0, 0.28),
+        -1px 0 4px -2px rgba(0, 0, 0, 0.22),
+        1px 0 4px -2px rgba(0, 0, 0, 0.22);
+}
+
+window.progopad-dark .progopad-tab-sep {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+window.progopad-dark .progopad-tab-close {
+    color: #8A95A1;
+}
+
+window.progopad-dark .progopad-tab-close:hover {
+    background-color: rgba(255, 255, 255, 0.11);
+    color: #F0F4F8;
+}
+
+window.progopad-dark .progopad-new-tab-btn {
+    color: #C2CBD4;
+}
+
+window.progopad-dark .progopad-new-tab-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #F0F4F8;
+}
+
+window.progopad-dark .progopad-menubar-row {
+    background-color: #21252B;
+    color: #E6EBF0;
+    border-bottom: 1px solid #2C313A;
+}
+
+window.progopad-dark menubar.progopad-menubar > item:hover,
+window.progopad-dark menubar.progopad-menubar > item:selected,
+window.progopad-dark .progopad-settings-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+window.progopad-dark .progopad-editor-scroll,
+window.progopad-dark textview.progopad-editor,
+window.progopad-dark textview.progopad-editor text,
+window.progopad-dark textview.progopad-editor border {
+    background-color: #21252B;
+    color: #E6EBF0;
+}
+
+window.progopad-dark textview.progopad-editor selection,
+window.progopad-dark textview.progopad-editor text selection {
+    background-color: #24575C;
+    color: #F0F6F7;
+}
+
+window.progopad-dark .progopad-statusbar {
+    background-color: #191C21;
+    color: #A2ADB9;
+    border-top: 1px solid #2C313A;
+}
+
+window.progopad-dark .progopad-status-sep {
+    background-color: #323943;
+}
+
+window.progopad-dark button.progopad-status-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #F0F4F8;
+}
+
+/* ---------- Shared geometry ---------- */
+.progopad-titlebar {
+    min-height: 44px;
+    padding: 0;
+    box-shadow: none;
+    background-image: none;
+}
+
+.progopad-app-icon {
+    margin: 0 8px 0 14px;
+}
+
+.progopad-tabs-scroll {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* Small horizontal padding gives the active tab's soft shadow room without clipping. */
+.progopad-tabs-box {
+    padding: 8px 5px 0 5px;
+}
+
+.progopad-tab {
+    min-height: 36px;
+    min-width: 152px;
+    border-radius: 9px 9px 0 0;
+    padding: 0 7px 0 14px;
+    margin: 0;
+    transition: background-color 110ms ease, box-shadow 120ms ease, opacity 120ms ease;
+}
+
+.progopad-tab.dragging {
+    opacity: 0.35;
+}
+
+.progopad-tab.drop-left {
+    box-shadow: inset 3px 0 0 0 #0D7BFF;
+}
+
+.progopad-tab.drop-right {
+    box-shadow: inset -3px 0 0 0 #0D7BFF;
+}
+
+.progopad-tab.active.drop-left {
+    box-shadow:
+        inset 3px 0 0 0 #0D7BFF,
+        0 -1px 4px -1px rgba(15, 23, 32, 0.08);
+}
+
+.progopad-tab.active.drop-right {
+    box-shadow:
+        inset -3px 0 0 0 #0D7BFF,
+        0 -1px 4px -1px rgba(15, 23, 32, 0.08);
+}
+
+.progopad-tab-title {
+    font-size: 0.91em;
+    font-weight: 400;
+}
+
+.progopad-tab.active .progopad-tab-title {
+    font-weight: 500;
+}
+
+.progopad-tab-sep {
+    min-width: 1px;
+    min-height: 16px;
+    margin: 10px 0 10px 0;
+}
+
+button.progopad-tab-close {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    margin-left: 8px;
+    border-radius: 6px;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+button.progopad-new-tab-btn {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    margin: 8px 4px 6px 3px;
+    border-radius: 6px;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+windowcontrols.progopad-window-controls {
+    margin-left: 8px;
+    padding-right: 4px;
+}
+
+windowcontrols.progopad-window-controls button {
+    min-width: 36px;
+    min-height: 32px;
+    border-radius: 6px;
+    box-shadow: none;
+    background-image: none;
+}
+
+/* Menu bar */
+.progopad-menubar-row {
+    min-height: 40px;
+    padding: 2px 10px 2px 8px;
+    box-shadow: none;
+    background-image: none;
+}
+
+menubar.progopad-menubar {
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+menubar.progopad-menubar > item {
+    min-height: 28px;
+    padding: 4px 12px;
+    border-radius: 5px;
+    font-size: 0.94em;
+}
+
+button.progopad-settings-btn {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+/* Editor */
+textview.progopad-editor {
+    font-family: monospace;
+}
+
+/* Slim, simple, rounded editor scrollbar */
+scrolledwindow.progopad-editor-scroll scrollbar {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+scrolledwindow.progopad-editor-scroll scrollbar trough {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    min-width: 10px;
+    min-height: 10px;
+}
+
+scrolledwindow.progopad-editor-scroll scrollbar.vertical slider {
+    min-width: 5px;
+    min-height: 30px;
+    margin: 3px 3px 3px 2px;
+    border-radius: 999px;
+    border: none;
+    box-shadow: none;
+    transition: background-color 120ms ease, min-width 120ms ease;
+}
+
+scrolledwindow.progopad-editor-scroll scrollbar.vertical:hover slider,
+scrolledwindow.progopad-editor-scroll scrollbar.vertical slider:active {
+    min-width: 7px;
+    margin: 3px 2px 3px 1px;
+}
+
+scrolledwindow.progopad-editor-scroll scrollbar.horizontal slider {
+    min-height: 5px;
+    min-width: 30px;
+    margin: 2px 3px 3px 3px;
+    border-radius: 999px;
+    border: none;
+    box-shadow: none;
+    transition: background-color 120ms ease, min-height 120ms ease;
+}
+
+scrolledwindow.progopad-editor-scroll scrollbar.horizontal:hover slider,
+scrolledwindow.progopad-editor-scroll scrollbar.horizontal slider:active {
+    min-height: 7px;
+    margin: 1px 3px 2px 3px;
+}
+
+window.progopad-light scrolledwindow.progopad-editor-scroll scrollbar slider {
+    background-color: rgba(31, 36, 43, 0.22);
+}
+
+window.progopad-light scrolledwindow.progopad-editor-scroll scrollbar slider:hover {
+    background-color: rgba(31, 36, 43, 0.38);
+}
+
+window.progopad-light scrolledwindow.progopad-editor-scroll scrollbar slider:active {
+    background-color: rgba(27, 94, 99, 0.55);
+}
+
+window.progopad-dark scrolledwindow.progopad-editor-scroll scrollbar slider {
+    background-color: rgba(230, 235, 240, 0.22);
+}
+
+window.progopad-dark scrolledwindow.progopad-editor-scroll scrollbar slider:hover {
+    background-color: rgba(230, 235, 240, 0.38);
+}
+
+window.progopad-dark scrolledwindow.progopad-editor-scroll scrollbar slider:active {
+    background-color: rgba(76, 166, 173, 0.60);
+}
+
+/* Tab context menu popover */
+popover.progopad-ctx-popover > contents {
+    padding: 5px;
+    border-radius: 10px;
+}
+
+.progopad-ctx-menu {
+    min-width: 210px;
+}
+
+button.progopad-ctx-item {
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.91em;
+    font-weight: 400;
+    box-shadow: none;
+    background-image: none;
+}
+
+.progopad-ctx-accel {
+    font-size: 0.85em;
+    opacity: 0.6;
+}
+
+separator.progopad-ctx-sep {
+    margin: 4px 6px;
+    min-height: 1px;
+}
+
+/* External unencrypted file badge and unsaved indicator dot on tab */
+.progopad-file-badge {
+    font-size: 0.68em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    margin-right: 6px;
+    border-radius: 4px;
+}
+
+window.progopad-light .progopad-file-badge {
+    background-color: rgba(212, 123, 43, 0.16);
+    color: #9A5212;
+}
+
+window.progopad-dark .progopad-file-badge {
+    background-color: rgba(212, 123, 43, 0.24);
+    color: #F0B475;
+}
+
+.progopad-dirty-dot {
+    font-size: 1.2em;
+    font-weight: 700;
+    margin-left: 5px;
+    color: #D47B2B;
+}
+
+/* Inline Find & Replace bar */
+.progopad-find-bar {
+    padding: 6px 12px;
+}
+
+window.progopad-light .progopad-find-bar {
+    background-color: #F4F6F8;
+    border-bottom: 1px solid #E2E7EC;
+}
+
+window.progopad-dark .progopad-find-bar {
+    background-color: #191C21;
+    border-bottom: 1px solid #2C313A;
+}
+
+.progopad-find-status {
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+}
+
+button.progopad-find-opt {
+    min-width: 28px;
+    padding: 2px 6px;
+    font-size: 0.85em;
+    font-weight: 600;
+    border-radius: 5px;
+}
+
+/* Vault setup & lock screen */
+window.progopad-light .progopad-vault-bg {
+    background-color: #EEF2F5;
+}
+
+window.progopad-dark .progopad-vault-bg {
+    background-color: #16191D;
+}
+
+.progopad-vault-card {
+    padding: 32px 30px;
+    border-radius: 14px;
+}
+
+window.progopad-light .progopad-vault-card {
+    background-color: #FFFFFF;
+    box-shadow: 0 2px 12px rgba(15, 23, 32, 0.08);
+}
+
+window.progopad-dark .progopad-vault-card {
+    background-color: #21252B;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
+}
+
+.progopad-recovery-key {
+    font-family: monospace;
+    font-size: 0.96em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 14px;
+    border-radius: 8px;
+}
+
+window.progopad-light .progopad-recovery-key {
+    background-color: #F1F5F7;
+    color: #1B5E63;
+}
+
+window.progopad-dark .progopad-recovery-key {
+    background-color: #171B20;
+    color: #77CDD3;
+}
+
+/* Pin icon, read-only badge, keyboard shortcut badges, stats popover */
+.progopad-pin-icon {
+    margin-right: 5px;
+    opacity: 0.78;
+}
+
+.progopad-tab.pinned {
+    min-width: 118px;
+}
+
+.progopad-ro-badge {
+    font-size: 0.66em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 1px 4px;
+    margin-right: 5px;
+    border-radius: 4px;
+}
+
+window.progopad-light .progopad-ro-badge {
+    background-color: rgba(13, 123, 255, 0.14);
+    color: #0052B4;
+}
+
+window.progopad-dark .progopad-ro-badge {
+    background-color: rgba(70, 155, 255, 0.22);
+    color: #8FC4FF;
+}
+
+.progopad-kbd-badge {
+    font-family: monospace;
+    font-size: 0.84em;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background-color: rgba(127, 138, 150, 0.16);
+}
+
+.progopad-stats-popover {
+    padding: 12px 16px;
+    min-width: 230px;
+}
+
+/* Flat, single-background dialog lists (no card-inside-card double background) */
+list.progopad-flat-list {
+    background-color: transparent;
+    box-shadow: none;
+    border: none;
+}
+
+list.progopad-flat-list > row {
+    background-color: transparent;
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+window.progopad-light list.progopad-flat-list > row:hover {
+    background-color: rgba(31, 36, 43, 0.05);
+}
+
+window.progopad-dark list.progopad-flat-list > row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+window.progopad-light list.progopad-flat-list > row + row {
+    border-top: 1px solid rgba(31, 36, 43, 0.06);
+}
+
+window.progopad-dark list.progopad-flat-list > row + row {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Floating Focus / Zen mode exit button */
+button.progopad-exit-focus-btn {
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.84em;
+    font-weight: 500;
+    opacity: 0.65;
+    box-shadow: none;
+    background-image: none;
+    transition: opacity 120ms ease;
+}
+
+button.progopad-exit-focus-btn:hover {
+    opacity: 1.0;
+}
+
+window.progopad-light button.progopad-exit-focus-btn {
+    background-color: #E8ECEF;
+    color: #1F242B;
+    border: 1px solid rgba(31, 36, 43, 0.14);
+}
+
+window.progopad-dark button.progopad-exit-focus-btn {
+    background-color: #2B3038;
+    color: #E6EBF0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Status bar */
+.progopad-statusbar {
+    min-height: 30px;
+    padding: 0 14px;
+    font-size: 0.84em;
+    font-variant-numeric: tabular-nums;
+}
+
+.progopad-status-sep {
+    min-width: 1px;
+    min-height: 13px;
+    margin: 8px 12px;
+}
+
+button.progopad-status-btn {
+    min-height: 22px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 1em;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
