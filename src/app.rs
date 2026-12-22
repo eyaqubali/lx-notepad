@@ -12,9 +12,18 @@ pub const APP_ID: &str = "com.progomon.LxNotepad";
 const STYLE_CSS: &str = include_str!("style.css");
 
 pub fn run(hardening: HardeningStatus) -> gtk4::glib::ExitCode {
+    let mut flags = gio::ApplicationFlags::HANDLES_OPEN;
+    if std::env::var_os("SNAP").is_some() {
+        // Strict Snap confinement blocks claiming the well-known D-Bus name
+        // unless a manually-reviewed dbus slot is granted by the Snap Store.
+        // Using NON_UNIQUE inside Snap keeps launching instant while keeping
+        // single-instance behavior on .deb, AppImage, source, and Flatpak.
+        flags |= gio::ApplicationFlags::NON_UNIQUE;
+    }
+
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_OPEN)
+        .flags(flags)
         .build();
 
     app.connect_startup(|app| {
