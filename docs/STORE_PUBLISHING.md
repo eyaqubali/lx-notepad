@@ -63,7 +63,7 @@ The manifest is ready at `com.progomon.LxNotepad.yml`. Notice it requests **NO `
 ```bash
 sudo apt install -y flatpak flatpak-builder python3-pip
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub org.gnome.Platform//49 org.gnome.Sdk//49 org.freedesktop.Sdk.Extension.rust-stable//25.08
+flatpak install -y flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.freedesktop.Sdk.Extension.rust-stable//25.08 org.flatpak.Builder
 ```
 
 ### Generate Offline Cargo Sources & Test Build
@@ -77,7 +77,10 @@ python3 flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json
 # 2. Pin the exact Git commit SHA for tag v0.1.1 in com.progomon.LxNotepad.yml
 git rev-parse v0.1.1^{}
 
-# 3. Build & test locally
+# 3. Validate manifest with Flathub linter
+flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest com.progomon.LxNotepad.yml
+
+# 4. Build & test locally
 flatpak-builder --force-clean --user --install build-dir com.progomon.LxNotepad.yml
 flatpak run com.progomon.LxNotepad
 ```
@@ -86,5 +89,6 @@ flatpak run com.progomon.LxNotepad
 1. Fork **https://github.com/flathub/flathub** on GitHub.
 2. Create a new branch named `com.progomon.LxNotepad`.
 3. Add `com.progomon.LxNotepad.yml` and `cargo-sources.json` to that branch.
-4. Open a **Pull Request** against `flathub/flathub` (`new-pr` branch) following the official checklist at https://docs.flathub.org/docs/for-app-authors/submission.
-5. Note for reviewers: Lx Notepad uses `--filesystem=home` so users can open and edit any of the 28 plain-text formats directly from disk, and requests zero network permissions.
+4. Ensure `<screenshots>` in `data/com.progomon.LxNotepad.metainfo.xml` are uncommented and point to **pinned tag/commit URLs** (never `main`).
+5. Open a **Pull Request** against `flathub/flathub` (`new-pr` branch) following the official checklist at https://docs.flathub.org/docs/for-app-authors/submission.
+6. Note for reviewers: Lx Notepad uses `--filesystem=home` so users can open and edit any of the 28 plain-text formats directly from disk, and requests zero network permissions.

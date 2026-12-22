@@ -55,21 +55,16 @@
     <color type="primary" scheme_preference="dark">#1b5e63</color>
   </branding>
 
-  <!--
-    Before submitting to Flathub, add at least 2 real PNG screenshots hosted at
-    a public HTTPS URL (e.g. raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/):
-
-    <screenshots>
-      <screenshot type="default">
-        <caption>Clean tabbed plain-text editor in Light theme</caption>
-        <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/light.png</image>
-      </screenshot>
-      <screenshot>
-        <caption>Dark theme with Focus / Zen mode and Find &amp; Replace</caption>
-        <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/dark.png</image>
-      </screenshot>
-    </screenshots>
-  -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Clean tabbed plain-text editor in Light theme</caption>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.1/screenshots/light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Clean tabbed plain-text editor in Dark theme</caption>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.1/screenshots/dark.png</image>
+    </screenshot>
+  </screenshots>
 
   <content_rating type="oars-1.1" />
 
