@@ -37,8 +37,8 @@ parts:
       - libssl-dev
     override-build: |
       set -euo pipefail
-      rustup default stable
-      cargo build --release --locked
+      env -u LD_LIBRARY_PATH rustup default stable
+      env -u LD_LIBRARY_PATH cargo build --release --locked
       install -Dm755 target/release/lx-notepad "${CRAFT_PART_INSTALL}/usr/bin/lx-notepad"
       install -Dm644 data/com.progomon.LxNotepad.desktop \
         "${CRAFT_PART_INSTALL}/usr/share/applications/com.progomon.LxNotepad.desktop"
