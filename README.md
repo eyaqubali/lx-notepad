@@ -62,9 +62,9 @@ Download from **[GitHub Releases (Latest)](https://github.com/eyaqubali/lx-notep
 
 - **Ubuntu / Debian (`.deb` — 1.5 MB):**
   ```bash
-  sudo apt install ./lx-notepad_0.1.0_amd64.deb
+  sudo apt install ./lx-notepad_0.1.1_amd64.deb
   ```
-- **Portable `.AppImage`** *(included starting with the next release tag)*:
+- **Portable `.AppImage`:**
   ```bash
   chmod +x LxNotepad-*-x86_64.AppImage
   ./LxNotepad-*-x86_64.AppImage
