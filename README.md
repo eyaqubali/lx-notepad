@@ -15,6 +15,11 @@
     <a href="https://progomon.com"><strong>progomon.com</strong></a> ·
     <a href="https://eyaqubali.com"><strong>eyaqubali.com</strong></a>
   </p>
+  <p>
+    <a href="https://snapcraft.io/lx-notepad">
+      <img alt="Get it from the Snap Store" src="https://snapcraft.io/en/light/install.svg" />
+    </a>
+  </p>
 </div>
 
 ---
@@ -50,6 +55,13 @@
 
 ## Install
 
+### Snap Store (Ubuntu App Center)
+[![Get it from the Snap Store](https://snapcraft.io/en/light/install.svg)](https://snapcraft.io/lx-notepad)
+
+```bash
+sudo snap install lx-notepad
+```
+
 ### One-command install & update (Ubuntu / Debian)
 Installs or updates to the latest **Lx Notepad** release directly from GitHub Releases and verifies the **SHA-256 checksum** automatically:
 
@@ -62,7 +74,7 @@ Download from **[GitHub Releases (Latest)](https://github.com/eyaqubali/lx-notep
 
 - **Ubuntu / Debian (`.deb` — 1.5 MB):**
   ```bash
-  sudo apt install ./lx-notepad_0.1.1_amd64.deb
+  sudo apt install ./lx-notepad_0.1.2_amd64.deb
   ```
 - **Portable `.AppImage`:**
   ```bash
