@@ -50,12 +50,25 @@
 
 ## Install
 
-### Ubuntu / Debian (`.deb` — 1.5 MB)
-Download `lx-notepad_0.1.0_amd64.deb` from Releases (or build it with `./scripts/build-deb.sh`) and run:
+### One-command install & update (Ubuntu / Debian)
+Installs or updates to the latest **Lx Notepad** release directly from GitHub Releases and verifies the **SHA-256 checksum** automatically:
 
 ```bash
-sudo apt install ./lx-notepad_0.1.0_amd64.deb
+curl -fsSL https://raw.githubusercontent.com/eyaqubali/lx-notepad/main/scripts/install.sh | bash
 ```
+
+### Download `.deb` or `.AppImage` manually
+Download from **[GitHub Releases (Latest)](https://github.com/eyaqubali/lx-notepad/releases/latest)**:
+
+- **Ubuntu / Debian (`.deb` — 1.5 MB):**
+  ```bash
+  sudo apt install ./lx-notepad_0.1.0_amd64.deb
+  ```
+- **Portable `.AppImage`** *(included starting with the next release tag)*:
+  ```bash
+  chmod +x LxNotepad-*-x86_64.AppImage
+  ./LxNotepad-*-x86_64.AppImage
+  ```
 
 APT automatically installs the required system libraries (`libgtk-4-1`, `libadwaita-1-0`, `libgtksourceview-5-0`, `libssl3t64 | libssl3`, `libc6`). No manual dependency setup needed.
 

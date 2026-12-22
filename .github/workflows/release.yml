@@ -48,10 +48,22 @@ jobs:
       - name: Build .deb package
         run: ./scripts/build-deb.sh
 
+      - name: Build AppImage package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends file desktop-file-utils libfuse2t64 || \
+            sudo apt-get install -y --no-install-recommends file desktop-file-utils libfuse2 || true
+          curl -fsSL -o /tmp/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$(uname -m).AppImage"
+          chmod +x /tmp/appimagetool
+          sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
+          ./scripts/build-appimage.sh
+
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum *.deb > SHA256SUMS.txt
+          sha256sum *.deb *.AppImage > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish GitHub Release
@@ -60,4 +72,5 @@ jobs:
           generate_release_notes: true
           files: |
             dist/*.deb
+            dist/*.AppImage
             dist/SHA256SUMS.txt
