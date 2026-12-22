@@ -34,6 +34,9 @@ chmod 0755 "${PKG_DIR}" "${PKG_DIR}/DEBIAN"
 install -m 0755 "${ROOT_DIR}/target/release/${APP}" "${PKG_DIR}/usr/bin/${APP}"
 install -m 0644 "${ROOT_DIR}/data/com.progomon.LxNotepad.desktop" \
     "${PKG_DIR}/usr/share/applications/com.progomon.LxNotepad.desktop"
+mkdir -p "${PKG_DIR}/usr/share/metainfo"
+install -m 0644 "${ROOT_DIR}/data/com.progomon.LxNotepad.metainfo.xml" \
+    "${PKG_DIR}/usr/share/metainfo/com.progomon.LxNotepad.metainfo.xml"
 install -m 0644 "${ROOT_DIR}/SECURITY.md" "${PKG_DIR}/usr/share/doc/${APP}/SECURITY.md"
 
 # Resize icon for hicolor theme if Pillow is available; otherwise install original PNG.

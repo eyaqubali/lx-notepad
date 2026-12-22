@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.progomon.LxNotepad</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Lx Notepad</name>
+  <summary>Fast, offline encrypted plain-text notes app for Linux</summary>
+  <developer id="com.progomon">
+    <name>Progomon (eyaqubali)</name>
+  </developer>
+  <launchable type="desktop-id">com.progomon.LxNotepad.desktop</launchable>
+
+  <description>
+    <p>
+      Lx Notepad by Progomon is a clean, lightweight, offline plain-text notes
+      app built with Rust, GTK4, libadwaita, GtkSourceView 5, and SQLCipher.
+      No telemetry, no cloud, and no ads.
+    </p>
+    <ul>
+      <li>Flat Light, Dark, and System themes with smooth draggable tabs and slim scrollbar</li>
+      <li>Choose password lock (Argon2id + XChaCha20-Poly1305 + recovery key) or instant auto-unlock on first run</li>
+      <li>Optional session keyring unlock (GNOME Keyring / KWallet / KeePassXC)</li>
+      <li>Autosave, session restore, pinned tabs, duplicate tab, read-only toggle, tags, and Focus / Zen mode</li>
+      <li>Smart plain-text lists (bullet, numbered, checklists), regex Find &amp; Replace, Quick Note Switcher (Ctrl+K)</li>
+      <li>Opens 28 plain-text formats preserving UTF-8, UTF-16, and Windows-1252 encodings and LF/CRLF line endings</li>
+      <li>Encrypted backup &amp; restore (.ppbackup), local-only spell check, printing, and full Unicode support</li>
+    </ul>
+  </description>
+
+  <url type="homepage">https://progomon.com</url>
+  <url type="bugtracker">https://github.com/eyaqubali/lx-notepad/issues</url>
+  <url type="vcs-browser">https://github.com/eyaqubali/lx-notepad</url>
+
+  <categories>
+    <category>Utility</category>
+    <category>TextEditor</category>
+  </categories>
+
+  <keywords>
+    <keyword>notepad</keyword>
+    <keyword>notes</keyword>
+    <keyword>plain text</keyword>
+    <keyword>encrypted</keyword>
+    <keyword>offline</keyword>
+    <keyword>sqlcipher</keyword>
+    <keyword>progomon</keyword>
+  </keywords>
+
+  <provides>
+    <binary>lx-notepad</binary>
+  </provides>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#0d7bff</color>
+    <color type="primary" scheme_preference="dark">#1b5e63</color>
+  </branding>
+
+  <!--
+    Before submitting to Flathub, add at least 2 real PNG screenshots hosted at
+    a public HTTPS URL (e.g. raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/):
+
+    <screenshots>
+      <screenshot type="default">
+        <caption>Clean tabbed plain-text editor in Light theme</caption>
+        <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/light.png</image>
+      </screenshot>
+      <screenshot>
+        <caption>Dark theme with Focus / Zen mode and Find &amp; Replace</caption>
+        <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/main/screenshots/dark.png</image>
+      </screenshot>
+    </screenshots>
+  -->
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.1" date="2026-12-23">
+      <description>
+        <p>Added portable AppImage release builds, one-command installer script, and Snap/Flathub store packaging metadata.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-23">
+      <description>
+        <p>Initial release of Lx Notepad by Progomon with encrypted SQLCipher storage, smart lists, regex search/replace, 28 plain-text formats, and Ubuntu .deb package.</p>
+      </description>
+    </release>
+  </releases>
+</component>

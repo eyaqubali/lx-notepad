@@ -5,6 +5,13 @@
 /dist/
 *.deb
 *.AppImage
+*.snap
+/parts/
+/stage/
+/prime/
+/.flatpak-builder/
+/build-dir/
+flatpak-cargo-generator.py
 
 # Local encrypted vaults, backups, and temporary files
 *.db

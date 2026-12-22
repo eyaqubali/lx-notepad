@@ -77,6 +77,13 @@ pub fn set_default_handler(mime: &str, desktop_id: &str) -> Result<(), String> {
     }
 }
 
+/// Returns true if Lx Notepad is running inside a Flatpak or Snap sandbox,
+/// where host default file associations cannot be modified via `xdg-mime`.
+pub fn is_sandboxed() -> bool {
+    std::path::Path::new("/.flatpak-info").exists()
+        || std::env::var_os("SNAP").is_some_and(|v| !v.is_empty())
+}
+
 /// Returns true if Lx Notepad is currently configured as the default handler for `mime`.
 pub fn is_app_default(mime: &str) -> bool {
     query_default_handler(mime).as_deref() == Some(DESKTOP_ID)

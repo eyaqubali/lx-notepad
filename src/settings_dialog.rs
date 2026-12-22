@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use crate::crypto::{VaultHeader, create_encrypted_backup, decrypt_encrypted_backup, remove_auto_key_file};
 use crate::hardening::{ensure_secure_file, tighten_db_permissions};
 use crate::keyring;
-use crate::mime_defaults::{DESKTOP_ID, FORMAT_MIMES, is_app_default, set_default_handler};
+use crate::mime_defaults::{DESKTOP_ID, FORMAT_MIMES, is_app_default, is_sandboxed, set_default_handler};
 use crate::spellcheck;
 use crate::window::{ThemeChoice, WindowState};
 
@@ -820,15 +820,25 @@ fn build_default_app_page(
         .icon_name("preferences-desktop-default-applications-symbolic")
         .build();
 
+    let sandboxed = is_sandboxed();
+    let desc = if sandboxed {
+        "You are running inside a Snap or Flatpak sandbox. Default file associations are managed by your system Settings or File Manager."
+    } else {
+        "Defaults change only when you click Apply Defaults. Verified against shared-mime-info."
+    };
+
     let actions_group = adw::PreferencesGroup::builder()
         .title("Plain-Text Format Associations")
-        .description("Defaults change only when you click Apply Defaults. Verified against shared-mime-info.")
+        .description(desc)
         .build();
 
     let select_all_btn = gtk4::Button::with_label("Select All");
     let clear_all_btn = gtk4::Button::with_label("Clear All");
     let apply_btn = gtk4::Button::with_label("Apply Defaults");
     apply_btn.add_css_class("suggested-action");
+    select_all_btn.set_sensitive(!sandboxed);
+    clear_all_btn.set_sensitive(!sandboxed);
+    apply_btn.set_sensitive(!sandboxed);
 
     let btn_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
     btn_row.set_margin_top(6);
@@ -857,6 +867,7 @@ fn build_default_app_page(
             .build();
         let chk = gtk4::CheckButton::new();
         chk.set_valign(gtk4::Align::Center);
+        chk.set_sensitive(!sandboxed);
         row.add_prefix(&chk);
         row.set_activatable_widget(Some(&chk));
         checks.borrow_mut().push((entry.mime, chk));
@@ -865,32 +876,34 @@ fn build_default_app_page(
     page.add(&list_group);
 
     // Load current OS defaults off the main thread so Settings opens instantaneously!
-    let checks_bg = checks.clone();
-    glib::spawn_future_local(async move {
-        let unique_mimes: Vec<&'static str> = {
-            let mut seen = std::collections::HashSet::new();
-            FORMAT_MIMES
-                .iter()
-                .map(|e| e.mime)
-                .filter(|m| seen.insert(*m))
-                .collect()
-        };
-        let result = gio::spawn_blocking(move || {
-            let mut defaults = std::collections::HashMap::new();
-            for mime in unique_mimes {
-                defaults.insert(mime, is_app_default(mime));
-            }
-            defaults
-        })
-        .await;
-        if let Ok(defaults) = result {
-            for (mime, chk) in checks_bg.borrow().iter() {
-                if let Some(&is_def) = defaults.get(mime) {
-                    chk.set_active(is_def);
+    if !sandboxed {
+        let checks_bg = checks.clone();
+        glib::spawn_future_local(async move {
+            let unique_mimes: Vec<&'static str> = {
+                let mut seen = std::collections::HashSet::new();
+                FORMAT_MIMES
+                    .iter()
+                    .map(|e| e.mime)
+                    .filter(|m| seen.insert(*m))
+                    .collect()
+            };
+            let result = gio::spawn_blocking(move || {
+                let mut defaults = std::collections::HashMap::new();
+                for mime in unique_mimes {
+                    defaults.insert(mime, is_app_default(mime));
+                }
+                defaults
+            })
+            .await;
+            if let Ok(defaults) = result {
+                for (mime, chk) in checks_bg.borrow().iter() {
+                    if let Some(&is_def) = defaults.get(mime) {
+                        chk.set_active(is_def);
+                    }
                 }
             }
-        }
-    });
+        });
+    }
 
     let c1 = checks.clone();
     select_all_btn.connect_clicked(move |_| {
