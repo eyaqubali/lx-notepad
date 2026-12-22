@@ -58,17 +58,22 @@
   <screenshots>
     <screenshot type="default">
       <caption>Clean tabbed plain-text editor in Light theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.1/screenshots/light.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.2/screenshots/light.png</image>
     </screenshot>
     <screenshot>
       <caption>Clean tabbed plain-text editor in Dark theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.1/screenshots/dark.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.2/screenshots/dark.png</image>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.2" date="2026-12-23">
+      <description>
+        <p>Published to the Snap Store, updated Flathub manifest to GNOME 50 with GtkSourceView 5.18.0, added square 512x512 icon, and added pinned screenshots.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-23">
       <description>
         <p>Added portable AppImage release builds, one-command installer script, and Snap/Flathub store packaging metadata.</p>
