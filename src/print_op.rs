@@ -3,12 +3,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gtk4::{pango, prelude::*};
+use adw::prelude::*;
+use gtk4::pango;
 use libadwaita as adw;
 
 use crate::tab::NoteTab;
 
 /// Opens the system print dialog for the given tab's plain-text contents.
+/// Reports any GTK/portal/CUPS error explicitly instead of failing silently.
 pub fn print_tab(parent: &adw::ApplicationWindow, tab: &NoteTab, font_desc: &str) {
     let text = tab.full_text();
     let title = tab.current_title();
@@ -18,6 +20,7 @@ pub fn print_tab(parent: &adw::ApplicationWindow, tab: &NoteTab, font_desc: &str
     op.set_job_name(&title);
     op.set_use_full_page(false);
     op.set_embed_page_setup(true);
+    op.set_allow_async(false);
 
     let lines_per_page: Rc<RefCell<usize>> = Rc::new(RefCell::new(50));
     let lines: Rc<Vec<String>> = Rc::new(text.lines().map(ToOwned::to_owned).collect());
@@ -69,7 +72,32 @@ pub fn print_tab(parent: &adw::ApplicationWindow, tab: &NoteTab, font_desc: &str
         show_pango_layout(&cr, &layout);
     });
 
-    let _ = op.run(gtk4::PrintOperationAction::PrintDialog, Some(parent));
+    match op.run(gtk4::PrintOperationAction::PrintDialog, Some(parent)) {
+        Ok(gtk4::PrintOperationResult::Error) => {
+            let detail = op
+                .error()
+                .map(|e| e.to_string())
+                .unwrap_or_else(|| "Unknown print error.".to_string());
+            show_print_error(parent, &detail);
+        }
+        Err(e) => {
+            show_print_error(parent, &e.to_string());
+        }
+        Ok(_) => {}
+    }
+}
+
+fn show_print_error(parent: &adw::ApplicationWindow, detail: &str) {
+    let dialog = adw::AlertDialog::builder()
+        .heading("Could Not Open Print Dialog")
+        .body(format!(
+            "{detail}\n\nCheck that a printer or Print-to-File backend is available, or export your note using File → Save As…"
+        ))
+        .build();
+    dialog.add_response("ok", "OK");
+    dialog.set_default_response(Some("ok"));
+    dialog.set_close_response("ok");
+    dialog.present(Some(parent));
 }
 
 fn show_pango_layout(cr: &gtk4::cairo::Context, layout: &pango::Layout) {

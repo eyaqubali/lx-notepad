@@ -4,17 +4,57 @@ use std::path::Path;
 
 use crate::text_stats::{LineEnding, convert_line_endings, detect_line_ending};
 
-/// All 28 supported plain-text extensions (lowercase, without leading dot).
-pub const SUPPORTED_EXTENSIONS: [&str; 28] = [
+/// All 58 supported plain-text extensions (lowercase, without leading dot).
+pub const SUPPORTED_EXTENSIONS: [&str; 58] = [
     // Text (3)
     "txt", "md", "log",
-    // Data and settings (9)
-    "csv", "tsv", "json", "xml", "yaml", "yml", "toml", "ini", "conf",
-    // Code (14)
-    "sh", "py", "js", "ts", "html", "css", "rs", "dart", "kt", "java", "c", "cpp", "h", "sql",
-    // Subtitles (2)
-    "srt", "vtt",
+    // Data and settings (18)
+    "csv", "tsv", "json", "ndjson", "xml", "yaml", "yml", "toml", "ini", "conf", "cfg",
+    "properties", "env", "editorconfig", "graphql", "lock", "tf", "cmake",
+    // Code and scripts (29)
+    "sh", "bash", "zsh", "fish", "py", "js", "mjs", "cjs", "jsx", "ts", "tsx", "html", "css",
+    "rs", "go", "php", "rb", "swift", "lua", "r", "scala", "dart", "kt", "java", "c", "cpp", "h",
+    "sql", "gradle",
+    // Docs, diffs, and subtitles (8)
+    "rst", "org", "tex", "diff", "patch", "srt", "vtt", "ass",
 ];
+
+/// Common extensionless and dotfile plain-text filenames (lowercase).
+pub const SUPPORTED_FILENAMES: [&str; 15] = [
+    "readme",
+    "license",
+    "notice",
+    "changelog",
+    "authors",
+    "makefile",
+    "dockerfile",
+    "containerfile",
+    ".gitignore",
+    ".gitattributes",
+    ".dockerignore",
+    ".env",
+    ".bashrc",
+    ".zshrc",
+    ".profile",
+];
+
+/// Known non-text/binary extensions rejected immediately before reading bytes.
+const KNOWN_BINARY_EXTENSIONS: &[&str] = &[
+    // Office & rich documents
+    "doc", "docx", "odt", "rtf", "pdf", "xls", "xlsx", "ods", "ppt", "pptx", "odp", "epub",
+    // Images
+    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff", "psd", "heic", "avif",
+    // Archives & disk images
+    "zip", "tar", "gz", "bz2", "xz", "zst", "7z", "rar", "iso", "dmg",
+    // Audio & video
+    "mp3", "wav", "ogg", "flac", "aac", "m4a", "mp4", "mkv", "webm", "avi", "mov", "wmv",
+    // Executables, libraries, packages & databases
+    "exe", "dll", "so", "dylib", "bin", "o", "a", "class", "pyc", "wasm", "deb", "rpm", "snap",
+    "flatpak", "appimage", "sqlite", "db",
+];
+
+/// Safety cap (50 MiB) when inspecting unknown non-listed extensions as plain text.
+const MAX_UNKNOWN_TEXT_BYTES: u64 = 50 * 1024 * 1024;
 
 const UTF8_BOM: &[u8; 3] = b"\xEF\xBB\xBF";
 const UTF16_LE_BOM: &[u8; 2] = b"\xFF\xFE";
@@ -93,11 +133,25 @@ pub fn is_supported_extension(ext: &str) -> bool {
     SUPPORTED_EXTENSIONS.contains(&normalized.as_str())
 }
 
-/// Checks whether a filesystem path has one of the 28 supported plain-text extensions.
+/// Checks whether a filesystem path matches a known plain-text extension or filename.
 pub fn is_supported_path(path: &Path) -> bool {
+    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+        let lower_name = name.to_ascii_lowercase();
+        if SUPPORTED_FILENAMES.contains(&lower_name.as_str()) {
+            return true;
+        }
+    }
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(is_supported_extension)
+}
+
+/// Checks whether a filesystem path has a known binary/non-text extension.
+pub fn is_known_binary_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .is_some_and(|e| KNOWN_BINARY_EXTENSIONS.contains(&e.as_str()))
 }
 
 /// Returns a friendly explanation when a file format is not supported.
@@ -113,32 +167,36 @@ pub fn unsupported_file_message(path: &Path) -> String {
         .unwrap_or_default();
 
     let kind_hint = match ext.as_str() {
-        "doc" | "docx" | "odt" | "rtf" => {
+        "doc" | "docx" | "odt" | "rtf" | "epub" => {
             "Word and rich-text document files are not supported."
         }
         "pdf" => "PDF files cannot be opened in a plain-text editor.",
-        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "ico" | "tif" | "tiff" | "svg" => {
-            "Image files cannot be opened in Lx Notepad."
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "ico" | "tif" | "tiff" | "psd"
+        | "heic" | "avif" => "Image files cannot be opened in Lx Notepad.",
+        "zip" | "tar" | "gz" | "bz2" | "xz" | "zst" | "7z" | "rar" | "iso" | "dmg" => {
+            "Archive and disk-image files cannot be opened directly."
         }
-        "zip" | "tar" | "gz" | "xz" | "7z" | "rar" => {
-            "Archive files cannot be opened directly."
-        }
-        "mp3" | "wav" | "ogg" | "flac" | "mp4" | "mkv" | "webm" | "avi" => {
-            "Audio and video files are not supported."
-        }
+        "mp3" | "wav" | "ogg" | "flac" | "aac" | "m4a" | "mp4" | "mkv" | "webm" | "avi"
+        | "mov" | "wmv" => "Audio and video files are not supported.",
         "xls" | "xlsx" | "ods" | "ppt" | "pptx" | "odp" => {
             "Spreadsheet and presentation files are not supported."
         }
-        "" => "Files without a supported plain-text extension cannot be opened.",
-        _ => "This file format is not supported.",
+        "exe" | "dll" | "so" | "dylib" | "bin" | "o" | "a" | "class" | "pyc" | "wasm"
+        | "deb" | "rpm" | "snap" | "flatpak" | "appimage" | "sqlite" | "db" => {
+            "Binary, executable, package, and database files are not supported."
+        }
+        "" => "This file does not appear to be valid plain text.",
+        _ => "This file does not appear to be valid plain text.",
     };
 
     format!(
-        "Cannot open “{name}”. {kind_hint}\n\nLx Notepad opens 28 plain-text formats:\n\
+        "Cannot open “{name}”. {kind_hint}\n\nLx Notepad opens 58 plain-text formats, common \
+         dotfiles & extensionless text files (README, Makefile, Dockerfile, .gitignore, .env), \
+         plus any valid UTF-8/UTF-16 plain-text file:\n\
          • Text: .txt, .md, .log\n\
-         • Data & settings: .csv, .tsv, .json, .xml, .yaml, .yml, .toml, .ini, .conf\n\
-         • Code: .sh, .py, .js, .ts, .html, .css, .rs, .dart, .kt, .java, .c, .cpp, .h, .sql\n\
-         • Subtitles: .srt, .vtt"
+         • Data & settings: .csv, .tsv, .json, .ndjson, .xml, .yaml, .yml, .toml, .ini, .conf, .cfg, .properties, .env, .editorconfig, .graphql, .lock, .tf, .cmake\n\
+         • Code & scripts: .sh, .bash, .zsh, .fish, .py, .js, .mjs, .cjs, .jsx, .ts, .tsx, .html, .css, .rs, .go, .php, .rb, .swift, .lua, .r, .scala, .dart, .kt, .java, .c, .cpp, .h, .sql, .gradle\n\
+         • Docs, diffs & subtitles: .rst, .org, .tex, .diff, .patch, .srt, .vtt, .ass"
     )
 }
 
@@ -291,17 +349,76 @@ pub fn encode_file_bytes(text: &str, encoding: FileEncoding, line_ending: LineEn
     }
 }
 
-/// Reads and validates a supported plain-text file from disk.
+/// Strict decoder for unknown extensions: accepts only valid UTF-8/UTF-16 text (no NUL bytes
+/// outside UTF-16) so arbitrary binary blobs are never opened as garbled Windows-1252.
+fn decode_unknown_text_bytes(bytes: &[u8], path: &Path) -> Result<DecodedDocument, String> {
+    if bytes.starts_with(UTF16_LE_BOM) {
+        let text = decode_utf16(&bytes[2..], true).map_err(|_| unsupported_file_message(path))?;
+        let line_ending = detect_line_ending(&text);
+        return Ok(DecodedDocument {
+            text,
+            encoding: FileEncoding::Utf16Le,
+            line_ending,
+        });
+    }
+    if bytes.starts_with(UTF16_BE_BOM) {
+        let text = decode_utf16(&bytes[2..], false).map_err(|_| unsupported_file_message(path))?;
+        let line_ending = detect_line_ending(&text);
+        return Ok(DecodedDocument {
+            text,
+            encoding: FileEncoding::Utf16Be,
+            line_ending,
+        });
+    }
+    if bytes.contains(&0) {
+        return Err(unsupported_file_message(path));
+    }
+    if let Some(rest) = bytes.strip_prefix(UTF8_BOM) {
+        let text = std::str::from_utf8(rest)
+            .map_err(|_| unsupported_file_message(path))?
+            .to_string();
+        let line_ending = detect_line_ending(&text);
+        return Ok(DecodedDocument {
+            text,
+            encoding: FileEncoding::Utf8Bom,
+            line_ending,
+        });
+    }
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| unsupported_file_message(path))?
+        .to_string();
+    let line_ending = detect_line_ending(&text);
+    Ok(DecodedDocument {
+        text,
+        encoding: FileEncoding::Utf8,
+        line_ending,
+    })
+}
+
+/// Reads and validates a plain-text file from disk.
+/// Known binary extensions are rejected immediately; unknown extensions are accepted only
+/// when they are valid UTF-8/UTF-16 plain text within the safety size limit.
 pub fn load_external_file(path: &Path) -> Result<(DecodedDocument, ExternalFileInfo), String> {
-    if !is_supported_path(path) {
+    if is_known_binary_path(path) {
         return Err(unsupported_file_message(path));
     }
     let meta = fs::metadata(path).map_err(|e| format!("Could not read file info: {e}"))?;
     if !meta.is_file() {
         return Err("Only regular files can be opened in Lx Notepad.".to_string());
     }
+    let is_known_text = is_supported_path(path);
+    if !is_known_text && meta.len() > MAX_UNKNOWN_TEXT_BYTES {
+        return Err(format!(
+            "Cannot open this unknown file type because it exceeds 50 MB.\n\n{}",
+            unsupported_file_message(path)
+        ));
+    }
     let bytes = fs::read(path).map_err(|e| format!("Could not read file: {e}"))?;
-    let doc = decode_file_bytes(&bytes)?;
+    let doc = if is_known_text {
+        decode_file_bytes(&bytes)?
+    } else {
+        decode_unknown_text_bytes(&bytes, path)?
+    };
     let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let info = ExternalFileInfo {
         path: canonical,
@@ -359,18 +476,45 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn exact_28_supported_formats() {
-        assert_eq!(SUPPORTED_EXTENSIONS.len(), 28);
-        for ext in [
-            "txt", "md", "log", "csv", "tsv", "json", "xml", "yaml", "yml", "toml", "ini", "conf",
-            "sh", "py", "js", "ts", "html", "css", "rs", "dart", "kt", "java", "c", "cpp", "h",
-            "sql", "srt", "vtt",
-        ] {
+    fn exact_58_supported_formats_and_15_filenames() {
+        assert_eq!(SUPPORTED_EXTENSIONS.len(), 58);
+        assert_eq!(SUPPORTED_FILENAMES.len(), 15);
+        for ext in SUPPORTED_EXTENSIONS {
             assert!(is_supported_extension(ext), "missing .{ext}");
             assert!(is_supported_extension(&format!(".{}", ext.to_ascii_uppercase())));
         }
-        for bad in ["docx", "pdf", "png", "jpg", "zip", "exe", "mp4", ""] {
+        // Check uniqueness
+        let unique: std::collections::HashSet<&str> = SUPPORTED_EXTENSIONS.iter().copied().collect();
+        assert_eq!(unique.len(), 58, "duplicate extension detected");
+
+        for name in [
+            "README",
+            "LICENSE",
+            "NOTICE",
+            "CHANGELOG",
+            "AUTHORS",
+            "Makefile",
+            "Dockerfile",
+            "Containerfile",
+            ".gitignore",
+            ".gitattributes",
+            ".dockerignore",
+            ".env",
+            ".bashrc",
+            ".zshrc",
+            ".profile",
+        ] {
+            assert!(is_supported_path(Path::new(name)), "missing filename {name}");
+            assert!(
+                is_supported_path(Path::new(&name.to_ascii_uppercase())),
+                "missing uppercase filename {name}"
+            );
+        }
+        for bad in ["docx", "pdf", "png", "jpg", "zip", "exe", "mp4", "sqlite", ""] {
             assert!(!is_supported_extension(bad), "should reject .{bad}");
+        }
+        for bad_path in ["report.docx", "scan.pdf", "photo.PNG", "archive.tar.gz", "app.deb"] {
+            assert!(is_known_binary_path(Path::new(bad_path)), "should flag {bad_path}");
         }
     }
 
@@ -379,7 +523,30 @@ mod tests {
         assert!(unsupported_file_message(&PathBuf::from("report.docx")).contains("Word"));
         assert!(unsupported_file_message(&PathBuf::from("scan.pdf")).contains("PDF"));
         assert!(unsupported_file_message(&PathBuf::from("photo.png")).contains("Image"));
-        assert!(unsupported_file_message(&PathBuf::from("notes.docx")).contains("28 plain-text"));
+        assert!(unsupported_file_message(&PathBuf::from("notes.docx")).contains("58 plain-text"));
+    }
+
+    #[test]
+    fn smart_fallback_accepts_valid_utf8_and_rejects_binary() {
+        let dir = std::env::temp_dir().join(format!("lx_notepad_fallback_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let custom = dir.join("component.vue");
+        fs::write(&custom, "<template>Hello</template>\n").unwrap();
+        let (doc, _) = load_external_file(&custom).unwrap();
+        assert_eq!(doc.text, "<template>Hello</template>\n");
+        assert_eq!(doc.encoding, FileEncoding::Utf8);
+
+        let bin = dir.join("blob.unknown");
+        fs::write(&bin, [0xFF, 0xFE, 0x00]).unwrap();
+        assert!(load_external_file(&bin).is_err());
+
+        let invalid_utf8 = dir.join("random.dat");
+        fs::write(&invalid_utf8, [0x80, 0xFF, 0x99]).unwrap();
+        assert!(load_external_file(&invalid_utf8).is_err());
+
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

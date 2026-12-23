@@ -9,8 +9,9 @@ Type=Application
 Categories=Utility;TextEditor;GTK;
 StartupNotify=true
 # Verified against Ubuntu 26.04 shared-mime-info (/usr/share/mime/globs2).
-# Note: .ts is intentionally listed under text/vnd.trolltech.linguist rather than
-# video/mp2t to avoid claiming MPEG transport stream video files.
-# .ini and .conf have no dedicated globs in shared-mime-info and fall back to text/plain.
-MimeType=text/plain;text/markdown;text/x-log;text/csv;text/tab-separated-values;application/json;application/xml;application/yaml;application/toml;application/x-shellscript;text/x-python;text/x-python3;text/javascript;text/vnd.trolltech.linguist;text/html;application/xhtml+xml;text/css;text/rust;application/vnd.dart;text/x-kotlin;text/x-java;text/x-csrc;text/x-c++src;text/x-chdr;application/sql;application/x-subrip;text/vtt;
+# Note: .ts uses text/vnd.trolltech.linguist (not video/mp2t), .ass uses text/x-ssa
+# (not audio/aac), and .tsx omits application/x-tiled-tsx to avoid claiming media/map files.
+# Formats with no dedicated glob (.ini, .conf, .env, .jsx, .cjs, .swift, .zsh, .bash, .r,
+# .cfg, .properties, .editorconfig, .ndjson, .graphql, .lock, .tf) fall back to text/plain.
+MimeType=text/plain;text/markdown;text/x-log;text/csv;text/tab-separated-values;application/json;application/xml;application/yaml;application/toml;text/x-cmake;application/x-shellscript;application/x-fishscript;text/x-python;text/x-python3;text/javascript;text/vnd.trolltech.linguist;text/html;application/xhtml+xml;text/css;text/rust;text/x-go;application/x-php;application/x-ruby;text/x-lua;text/x-scala;application/vnd.dart;text/x-kotlin;text/x-java;text/x-csrc;text/x-c++src;text/x-chdr;application/sql;text/x-gradle;text/x-rst;text/org;text/x-tex;text/x-patch;application/x-subrip;text/vtt;text/x-ssa;
 Keywords=lx notepad;notepad;notes;plain text;encrypted;offline;editor;progomon;eyaqubali;

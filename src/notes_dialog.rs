@@ -25,7 +25,7 @@ pub fn show_notes_list_dialog(state: &Rc<WindowState>) {
     let dialog = adw::Dialog::builder()
         .title("All Notes & Trash")
         .content_width(680)
-        .content_height(520)
+        .content_height(460)
         .can_close(true)
         .build();
 

@@ -4,6 +4,22 @@ All notable changes to **Lx Notepad** (by [Progomon](https://progomon.com), deve
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-23
+
+### Added
+- Expanded plain-text support from **28 to 58 extensions** (+30 new: `.tsx`, `.jsx`, `.mjs`, `.cjs`, `.go`, `.php`, `.rb`, `.swift`, `.lua`, `.zsh`, `.fish`, `.bash`, `.r`, `.scala`, `.gradle`, `.env`, `.cfg`, `.properties`, `.editorconfig`, `.ndjson`, `.graphql`, `.lock`, `.tf`, `.cmake`, `.rst`, `.org`, `.tex`, `.diff`, `.patch`, `.ass`).
+- Added **15 extensionless and dotfile names** (`README`, `LICENSE`, `NOTICE`, `CHANGELOG`, `AUTHORS`, `Makefile`, `Dockerfile`, `Containerfile`, `.gitignore`, `.gitattributes`, `.dockerignore`, `.env`, `.bashrc`, `.zshrc`, `.profile`).
+- Added smart UTF-8/UTF-16 plain-text fallback for unknown non-binary extensions (with a 50 MiB safety limit and immediate rejection of known binary extensions).
+- Redesigned **Settings** as a compact two-pane sidebar dialog (`780×470`) with left category navigation (**Editor**, **Security**, **Backup**, **Default App**) and generous margins so it no longer overlaps the top/bottom window edges.
+- Added plain-text **Markdown Formatting Toolbar** right inside the menu bar (`H1 ⌄`, Lists `⌄`, **B**, *I*, Insert Link, Clear Formatting) with live reversible `GtkTextTag` visual styling (big bold headings, bold, italic, strikethrough, inline code pills, blue underlined clickable links via `Ctrl+Click` / `Ctrl+Shift+U`, and read-only protection) while keeping saved files 100% pure plain text and skipping giant files (>100k chars) for instant 10 MB/50 MB pastes.
+- Added `removable-media` plug in `snap/snapcraft.yaml` so Snap users can open/save files on USB and external drives (`/media`, `/mnt`).
+- Added one-time automatic default-app setup on first launch for everyday notepad, note, doc, diff, and subtitle formats (`.txt`, `.md`, `.log`, `.srt`, `.vtt`, `.ass`, `.rst`, `.org`, `.diff`, `.patch`) plus any supported format with no existing default app — without touching developers' assigned code editors — and fixed **ON/OFF** toggling via `~/.config/mimeapps.list`.
+
+### Fixed
+- Case-insensitive Open dialog file filter (now matches both lowercase and uppercase extensions plus dotfiles/extensionless names).
+- `Save As…` now preserves extensionless/dotfile plain-text names like `Makefile` and `.gitignore` instead of appending `.txt`.
+- Snap strict confinement launch fix (`NON_UNIQUE` inside Snap) to avoid AppArmor D-Bus registration failures while keeping single-instance mode on `.deb`, `.AppImage`, source, and Flatpak.
+
 ## [0.1.2] - 2026-12-23
 
 ### Added

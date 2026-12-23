@@ -8,6 +8,7 @@ mod find_bar;
 mod hardening;
 mod keyring;
 mod link_util;
+mod md_format;
 mod mime_defaults;
 mod notes_dialog;
 mod print_op;

@@ -8,8 +8,9 @@ use gtk4::{gdk, gio};
 use libadwaita as adw;
 
 use crate::file_formats::{
-    FileEncoding, SUPPORTED_EXTENSIONS, encode_file_bytes, file_changed_on_disk, file_display_name,
-    is_supported_path, load_external_file, unsupported_file_message, write_external_file,
+    FileEncoding, SUPPORTED_EXTENSIONS, SUPPORTED_FILENAMES, encode_file_bytes,
+    file_changed_on_disk, file_display_name, is_known_binary_path, is_supported_path,
+    load_external_file, unsupported_file_message, write_external_file,
 };
 use crate::tab::NoteTab;
 use crate::text_stats::{LineEnding, compute_stats};
@@ -60,7 +61,7 @@ pub fn show_open_file_dialog(state: &Rc<WindowState>) {
 }
 
 pub fn open_external_path(state: &Rc<WindowState>, path: PathBuf) {
-    if !is_supported_path(&path) {
+    if is_known_binary_path(&path) {
         show_error_dialog(
             &state.window,
             "Unsupported File",
@@ -264,9 +265,9 @@ fn show_save_as_file_dialog(state: &Rc<WindowState>, tab_id: u64) {
             && let Some(mut path) = file.path()
             && let Some(tab) = state.tab_by_id(tab_id)
         {
-            if path.extension().is_none() {
+            if path.extension().is_none() && !is_supported_path(&path) {
                 path.set_extension("txt");
-            } else if !is_supported_path(&path) {
+            } else if is_known_binary_path(&path) {
                 show_error_dialog(
                     &state.window,
                     "Unsupported File Format",
@@ -317,9 +318,21 @@ fn build_file_filters() -> gio::ListStore {
     let store = gio::ListStore::new::<gtk4::FileFilter>();
 
     let supported = gtk4::FileFilter::new();
-    supported.set_name(Some("Supported plain-text files (28 formats)"));
+    supported.set_name(Some("Supported plain-text files (58 formats + dotfiles)"));
     for ext in SUPPORTED_EXTENSIONS {
         supported.add_suffix(ext);
+        supported.add_suffix(&ext.to_ascii_uppercase());
+    }
+    for name in SUPPORTED_FILENAMES {
+        supported.add_pattern(name);
+        if !name.starts_with('.') {
+            supported.add_pattern(&name.to_ascii_uppercase());
+            let mut chars = name.chars();
+            if let Some(first) = chars.next() {
+                let capitalized = format!("{}{}", first.to_ascii_uppercase(), chars.as_str());
+                supported.add_pattern(&capitalized);
+            }
+        }
     }
     store.append(&supported);
 

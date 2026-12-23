@@ -38,6 +38,9 @@ pub struct NoteTab {
     pub selection_generation: Cell<u64>,
     pub spell_generation: Cell<u64>,
     pub spell_tag: gtk4::TextTag,
+    pub md_tags: crate::md_format::MdTags,
+    pub pending_bold: std::rc::Rc<Cell<bool>>,
+    pub pending_italic: std::rc::Rc<Cell<bool>>,
     pub preferred_line_ending: Cell<LineEnding>,
 }
 
@@ -62,6 +65,7 @@ impl NoteTab {
                 &[("underline", &pango::Underline::Error)],
             )
             .expect("create spell tag");
+        let md_tags = crate::md_format::MdTags::new(&buffer, dark_mode);
 
         let view = sv::View::with_buffer(&buffer);
         view.set_monospace(true);
@@ -189,6 +193,9 @@ impl NoteTab {
             selection_generation: Cell::new(0),
             spell_generation: Cell::new(0),
             spell_tag,
+            md_tags,
+            pending_bold: std::rc::Rc::new(Cell::new(false)),
+            pending_italic: std::rc::Rc::new(Cell::new(false)),
             preferred_line_ending: Cell::new(LineEnding::Lf),
         }
     }
@@ -300,11 +307,13 @@ impl NoteTab {
         self.buffer.place_cursor(&start);
         self.suppress_dirty.set(false);
         self.set_dirty(false);
+        self.refresh_markdown_styles();
     }
 
     /// Wipes editor text and undo history when locking the vault.
     pub fn clear_for_lock(&self) {
         self.suppress_dirty.set(true);
+        self.md_tags.clear(&self.buffer);
         self.buffer.begin_irreversible_action();
         self.buffer.set_text("");
         self.buffer.end_irreversible_action();
@@ -443,6 +452,11 @@ impl NoteTab {
 
     pub fn apply_color_scheme(&self, dark_mode: bool) {
         apply_scheme(&self.buffer, dark_mode);
+        self.md_tags.update_theme(dark_mode);
+    }
+
+    pub fn refresh_markdown_styles(&self) {
+        self.md_tags.apply(&self.buffer);
     }
 }
 

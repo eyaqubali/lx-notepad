@@ -39,6 +39,9 @@ pub fn extract_link(selection: Option<&str>, line: &str, cursor_col: usize) -> O
     {
         return Some(url);
     }
+    if let Some(url) = crate::md_format::extract_markdown_link_url(line, cursor_col) {
+        return Some(url);
+    }
     // Scan whitespace-separated tokens on the current line containing the cursor.
     let chars: Vec<(usize, char)> = line.char_indices().collect();
     let cursor_byte = chars

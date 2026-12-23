@@ -44,10 +44,16 @@
   - **Unicode &amp; large files:** accurate Bengali, Arabic (RTL), and emoji grapheme/word counts computed off-thread. Benchmarked with **10 MB** (`146 ms` stats, `104 ms` encrypted write) and **50 MB** (`718 ms` stats).
   - **Open Link in Browser:** select any `http://` or `https://` URL (or place cursor on it) and press `Ctrl+Shift+U` or click **Edit → Open Link in Browser**. Lx Notepad never makes network requests itself; it only hands off the URL to your default browser when you ask.
   - **Editor options:** font picker, zoom (`50%–300%`), tab width (`2`/`4`/`8`), spaces vs. tabs, show whitespace/line endings, auto-pair brackets &amp; quotes, local-only spell check (`hunspell`/`aspell`), detailed text stats popover, native printing (`Ctrl+P`).
-  - **28 plain-text formats:** `.txt`, `.md`, `.log`, `.csv`, `.tsv`, `.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.conf`, `.sh`, `.py`, `.js`, `.ts`, `.html`, `.css`, `.rs`, `.dart`, `.kt`, `.java`, `.c`, `.cpp`, `.h`, `.sql`, `.srt`, `.vtt`.
+  - **58 plain-text formats + 15 dotfiles/extensionless files:**
+    - Text: `.txt`, `.md`, `.log`
+    - Data &amp; settings: `.csv`, `.tsv`, `.json`, `.ndjson`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.conf`, `.cfg`, `.properties`, `.env`, `.editorconfig`, `.graphql`, `.lock`, `.tf`, `.cmake`
+    - Code &amp; scripts: `.sh`, `.bash`, `.zsh`, `.fish`, `.py`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.html`, `.css`, `.rs`, `.go`, `.php`, `.rb`, `.swift`, `.lua`, `.r`, `.scala`, `.dart`, `.kt`, `.java`, `.c`, `.cpp`, `.h`, `.sql`, `.gradle`
+    - Docs, diffs &amp; subtitles: `.rst`, `.org`, `.tex`, `.diff`, `.patch`, `.srt`, `.vtt`, `.ass`
+    - Extensionless &amp; dotfiles: `README`, `LICENSE`, `NOTICE`, `CHANGELOG`, `AUTHORS`, `Makefile`, `Dockerfile`, `Containerfile`, `.gitignore`, `.gitattributes`, `.dockerignore`, `.env`, `.bashrc`, `.zshrc`, `.profile`
+    - Plus a **smart UTF-8/UTF-16 plain-text fallback** for unknown non-binary extensions (up to 50 MiB). Known binary formats (`.docx`, `.pdf`, images, archives, audio/video, executables, databases) show a friendly unsupported message.
   - Preserves **UTF-8**, **UTF-8 BOM**, **UTF-16 LE/BE**, and legacy **Windows-1252** encodings and **LF / CRLF** line endings.
   - Opened disk files show a clear `DISK` badge and `File · unencrypted` label, store unsaved edits inside the encrypted vault until `Ctrl+S`, warn on external disk changes, and offer **Copy into Notes (Encrypted)**.
-  - Single-instance desktop integration (`Exec=lx-notepad %F`) with opt-in **Default App** checkboxes in Settings (verified against `shared-mime-info`).
+  - Single-instance desktop integration (`Exec=lx-notepad %F`) with **smart one-time defaults** on first launch for everyday notepad, doc, diff, subtitle, and unassigned formats (leaves developers' assigned code/browser editors untouched) plus opt-in **ON/OFF** toggles in Settings for all 58 formats verified against Ubuntu `shared-mime-info`.
   - **Encrypted backup &amp; restore** (`.ppbackup` authenticated with Argon2id + XChaCha20-Poly1305).
   - Works smoothly across Linux desktops — degrades gracefully if `gnome-keyring`, `hunspell`, or `xdg-utils` are not installed.
 
@@ -74,7 +80,7 @@ Download from **[GitHub Releases (Latest)](https://github.com/eyaqubali/lx-notep
 
 - **Ubuntu / Debian (`.deb` — 1.5 MB):**
   ```bash
-  sudo apt install ./lx-notepad_0.1.2_amd64.deb
+  sudo apt install ./lx-notepad_0.1.3_amd64.deb
   ```
 - **Portable `.AppImage`:**
   ```bash

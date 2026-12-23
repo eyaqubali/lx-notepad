@@ -16,8 +16,8 @@ pub fn show_quick_switcher(state: &Rc<WindowState>) {
 
     let dialog = adw::Dialog::builder()
         .title("Quick Switch Note")
-        .content_width(500)
-        .content_height(420)
+        .content_width(520)
+        .content_height(400)
         .can_close(true)
         .build();
 

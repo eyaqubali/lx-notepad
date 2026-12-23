@@ -22,7 +22,7 @@
       <li>Optional session keyring unlock (GNOME Keyring / KWallet / KeePassXC)</li>
       <li>Autosave, session restore, pinned tabs, duplicate tab, read-only toggle, tags, and Focus / Zen mode</li>
       <li>Smart plain-text lists (bullet, numbered, checklists), regex Find &amp; Replace, Quick Note Switcher (Ctrl+K)</li>
-      <li>Opens 28 plain-text formats preserving UTF-8, UTF-16, and Windows-1252 encodings and LF/CRLF line endings</li>
+      <li>Opens 58 plain-text formats, 15 common dotfiles/extensionless text files, and any valid UTF-8/UTF-16 plain-text file (preserving LF/CRLF and Windows-1252)</li>
       <li>Encrypted backup &amp; restore (.ppbackup), local-only spell check, printing, and full Unicode support</li>
     </ul>
   </description>
@@ -58,17 +58,22 @@
   <screenshots>
     <screenshot type="default">
       <caption>Clean tabbed plain-text editor in Light theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.2/screenshots/light.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.3/screenshots/light.png</image>
     </screenshot>
     <screenshot>
       <caption>Clean tabbed plain-text editor in Dark theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.2/screenshots/dark.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.3/screenshots/dark.png</image>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.3" date="2026-12-23">
+      <description>
+        <p>Expanded to 58 plain-text extensions plus 15 dotfiles/extensionless names, smart UTF-8/UTF-16 fallback, case-insensitive Open filter, Snap USB drive support (removable-media), and Snap launch fix.</p>
+      </description>
+    </release>
     <release version="0.1.2" date="2026-12-23">
       <description>
         <p>Published to the Snap Store, updated Flathub manifest to GNOME 50 with GtkSourceView 5.18.0, added square 512x512 icon, and added pinned screenshots.</p>

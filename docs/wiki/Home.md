@@ -6,7 +6,7 @@ Welcome to the official documentation for **Lx Notepad** — a fast, lightweight
 - **Developer:** [eyaqubali](https://eyaqubali.com)
 - **Source Code:** [github.com/eyaqubali/lx-notepad](https://github.com/eyaqubali/lx-notepad)
 - **Issues & Bugs:** [GitHub Issues](https://github.com/eyaqubali/lx-notepad/issues)
-- **Latest Release:** [v0.1.2](https://github.com/eyaqubali/lx-notepad/releases/latest)
+- **Latest Release:** [v0.1.3](https://github.com/eyaqubali/lx-notepad/releases/latest)
 - **Snap Store:** [snapcraft.io/lx-notepad](https://snapcraft.io/lx-notepad)
 - **License:** MIT
 
@@ -19,7 +19,7 @@ Lx Notepad brings the clean, instant feel of a classic desktop notepad to Ubuntu
 - **Zero telemetry · Zero cloud · Zero ads · Zero background network access**
 - **Instant autosave** with session restore (tab order, cursor, and scroll position)
 - **Optional password lock** (Argon2id + XChaCha20-Poly1305 + one-time recovery key) or **instant Auto-Unlock**
-- **Opens 28 plain-text formats** while preserving encoding and LF/CRLF line endings
+- **Opens 58 plain-text formats + 15 dotfiles/extensionless text files** (plus smart UTF-8/UTF-16 fallback) while preserving encoding and LF/CRLF line endings
 - **Compact footprint** (~1.5 MB `.deb` package)
 
 ---

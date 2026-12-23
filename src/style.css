@@ -662,3 +662,103 @@ button.progopad-status-btn {
     background-image: none;
     background-color: transparent;
 }
+
+/* ---------- Paneled Settings Dialog ---------- */
+.progopad-settings-sidebar {
+    padding: 16px 10px 12px 10px;
+}
+
+.progopad-settings-title {
+    font-size: 1.08em;
+    font-weight: 700;
+    padding: 2px 10px 10px 10px;
+}
+
+list.progopad-settings-nav {
+    background: transparent;
+}
+
+list.progopad-settings-nav > row {
+    border-radius: 8px;
+    margin: 2px 0;
+    padding: 0;
+    transition: background-color 110ms ease;
+}
+
+window.progopad-light .progopad-settings-sidebar {
+    background-color: #F4F6F8;
+    color: #1F242B;
+}
+
+window.progopad-light list.progopad-settings-nav > row:hover {
+    background-color: rgba(31, 36, 43, 0.06);
+}
+
+window.progopad-light list.progopad-settings-nav > row:selected {
+    background-color: rgba(13, 123, 255, 0.14);
+    color: #0A58CA;
+}
+
+window.progopad-dark .progopad-settings-sidebar {
+    background-color: #1C2026;
+    color: #E6EBF0;
+}
+
+window.progopad-dark list.progopad-settings-nav > row:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+window.progopad-dark list.progopad-settings-nav > row:selected {
+    background-color: rgba(56, 189, 248, 0.18);
+    color: #7DD3FC;
+}
+
+/* ---------- Markdown Formatting Toolbar ---------- */
+.progopad-fmt-bar {
+    padding: 0 4px;
+}
+
+button.progopad-fmt-btn,
+menubutton.progopad-fmt-btn > button {
+    min-width: 30px;
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 0.94em;
+    box-shadow: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+button.progopad-fmt-bold {
+    font-weight: 800;
+    font-family: sans-serif;
+}
+
+button.progopad-fmt-italic {
+    font-style: italic;
+    font-family: serif;
+    font-size: 1.05em;
+}
+
+window.progopad-light button.progopad-fmt-btn:hover,
+window.progopad-light menubutton.progopad-fmt-btn > button:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+window.progopad-dark button.progopad-fmt-btn:hover,
+window.progopad-dark menubutton.progopad-fmt-btn > button:hover {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+window.progopad-light button.progopad-fmt-btn.active,
+window.progopad-light menubutton.progopad-fmt-btn.active > button {
+    background-color: rgba(13, 123, 255, 0.14);
+    color: #0A58CA;
+}
+
+window.progopad-dark button.progopad-fmt-btn.active,
+window.progopad-dark menubutton.progopad-fmt-btn.active > button {
+    background-color: rgba(56, 189, 248, 0.20);
+    color: #7DD3FC;
+}

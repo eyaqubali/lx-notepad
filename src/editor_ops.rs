@@ -17,6 +17,8 @@ pub fn attach_smart_keys(tab: &NoteTab, auto_pair_enabled: std::rc::Rc<std::cell
     key_ctrl.set_propagation_phase(gtk4::PropagationPhase::Capture);
     let buffer = tab.buffer.clone();
     let view = tab.view.clone();
+    let pending_bold = tab.pending_bold.clone();
+    let pending_italic = tab.pending_italic.clone();
     key_ctrl.connect_key_pressed(move |_, key, _, mods| {
         if !view.is_editable() {
             return glib::Propagation::Proceed;
@@ -27,7 +29,20 @@ pub fn attach_smart_keys(tab: &NoteTab, auto_pair_enabled: std::rc::Rc<std::cell
             | gdk::ModifierType::SUPER_MASK);
 
         match key {
+            gdk::Key::Left
+            | gdk::Key::Right
+            | gdk::Key::Up
+            | gdk::Key::Down
+            | gdk::Key::Home
+            | gdk::Key::End
+            | gdk::Key::Page_Up
+            | gdk::Key::Page_Down => {
+                pending_bold.set(false);
+                pending_italic.set(false);
+            }
             gdk::Key::Return | gdk::Key::KP_Enter if relevant_mods.is_empty() => {
+                pending_bold.set(false);
+                pending_italic.set(false);
                 if handle_smart_enter(&buffer) {
                     return glib::Propagation::Stop;
                 }
@@ -60,14 +75,39 @@ pub fn attach_smart_keys(tab: &NoteTab, auto_pair_enabled: std::rc::Rc<std::cell
                 }
             }
             _ => {
-                if auto_pair_enabled.get()
-                    && !mods.contains(gdk::ModifierType::CONTROL_MASK)
+                let no_cmd_mods = !mods.contains(gdk::ModifierType::CONTROL_MASK)
                     && !mods.contains(gdk::ModifierType::ALT_MASK)
-                    && !mods.contains(gdk::ModifierType::SUPER_MASK)
+                    && !mods.contains(gdk::ModifierType::SUPER_MASK);
+                if no_cmd_mods
                     && let Some(ch) = key.to_unicode()
-                    && handle_auto_pair_char(&buffer, ch)
+                    && !ch.is_control()
                 {
-                    return glib::Propagation::Stop;
+                    let pb = pending_bold.get();
+                    let pi = pending_italic.get();
+                    if (pb || pi) && !ch.is_whitespace() && !buffer.has_selection() {
+                        pending_bold.set(false);
+                        pending_italic.set(false);
+                        let marker = match (pb, pi) {
+                            (true, true) => "***",
+                            (true, false) => "**",
+                            (false, true) => "*",
+                            (false, false) => "",
+                        };
+                        let cur = buffer.iter_at_mark(&buffer.get_insert());
+                        let start_off = cur.offset();
+                        let wrapped = format!("{marker}{ch}{marker}");
+                        buffer.begin_user_action();
+                        let mut ins = buffer.iter_at_offset(start_off);
+                        buffer.insert(&mut ins, &wrapped);
+                        buffer.end_user_action();
+                        let inner_cur =
+                            buffer.iter_at_offset(start_off + marker.chars().count() as i32 + 1);
+                        buffer.place_cursor(&inner_cur);
+                        return glib::Propagation::Stop;
+                    }
+                    if auto_pair_enabled.get() && handle_auto_pair_char(&buffer, ch) {
+                        return glib::Propagation::Stop;
+                    }
                 }
             }
         }

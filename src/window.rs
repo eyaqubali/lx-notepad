@@ -168,6 +168,10 @@ pub(crate) struct WindowState {
     pub(crate) theme_action: gio::SimpleAction,
     close_other_action: gio::SimpleAction,
     close_all_action: gio::SimpleAction,
+    // Formatting toolbar live active-state refs
+    fmt_heading_btn: gtk4::MenuButton,
+    fmt_bold_btn: gtk4::Button,
+    fmt_italic_btn: gtk4::Button,
 }
 
 impl WindowState {
@@ -368,6 +372,35 @@ impl WindowState {
     pub(crate) fn update_status_cursor(&self, tab: &NoteTab) {
         let (line, col) = tab.cursor_position();
         self.pos_label.set_text(&format!("Ln {line}, Col {col}"));
+        self.update_fmt_toolbar(tab);
+    }
+
+    pub(crate) fn update_fmt_toolbar(&self, tab: &NoteTab) {
+        let st = tab.md_tags.active_state_at_cursor(&tab.buffer);
+        let bold_active = st.bold || tab.pending_bold.get();
+        let italic_active = st.italic || tab.pending_italic.get();
+        let (h_label, h_active) = match st.heading {
+            1 => ("H1", true),
+            2 => ("H2", true),
+            3 => ("H3", true),
+            _ => ("H", false),
+        };
+        self.fmt_heading_btn.set_label(h_label);
+        if h_active {
+            self.fmt_heading_btn.add_css_class("active");
+        } else {
+            self.fmt_heading_btn.remove_css_class("active");
+        }
+        if bold_active {
+            self.fmt_bold_btn.add_css_class("active");
+        } else {
+            self.fmt_bold_btn.remove_css_class("active");
+        }
+        if italic_active {
+            self.fmt_italic_btn.add_css_class("active");
+        } else {
+            self.fmt_italic_btn.remove_css_class("active");
+        }
     }
 
     pub(crate) fn update_status_file_info(&self, tab: &NoteTab) {
@@ -697,7 +730,7 @@ pub fn build_main_window(
 
     // --- Editor workspace layout ---
     let (title_handle, tabs_box, tabs_scroll) = build_title_bar(&window);
-    let menu_row = build_menu_bar_row();
+    let (menu_row, fmt_heading_btn, fmt_bold_btn, fmt_italic_btn) = build_menu_bar_row();
     let find_bar = FindBar::new();
 
     let tab_view = adw::TabView::new();
@@ -833,6 +866,9 @@ pub fn build_main_window(
         theme_action,
         close_other_action,
         close_all_action,
+        fmt_heading_btn,
+        fmt_bold_btn,
+        fmt_italic_btn,
     });
 
     ACTIVE_WINDOW_STATE.with(|slot| *slot.borrow_mut() = Some(Rc::downgrade(&state)));
@@ -993,6 +1029,24 @@ pub(crate) fn on_vault_unlocked(
         && let Ok(v) = clip.parse::<u64>()
     {
         state.clipboard_clear_secs.set(v);
+    }
+
+    // One-time automatic default-app setup for everyday notepad, subtitle, doc, diff,
+    // and unassigned formats (runs off-thread; never overwrites assigned code editors,
+    // and never re-applies once the user customizes defaults).
+    let needs_auto_defaults = !crate::mime_defaults::is_sandboxed()
+        && crate::mime_defaults::is_desktop_file_installed()
+        && store
+            .get_setting("auto_defaults_applied")
+            .ok()
+            .flatten()
+            .as_deref()
+            != Some("1");
+    if needs_auto_defaults {
+        let _ = store.set_setting("auto_defaults_applied", "1");
+        let _ = gio::spawn_blocking(|| {
+            crate::mime_defaults::apply_recommended_defaults_once();
+        });
     }
 
     // Remember unlocked key in the RAM-backed Secret Service session keyring (best effort).
@@ -1259,13 +1313,149 @@ fn build_title_bar(
     (title_handle, tabs_box, tabs_scroll)
 }
 
-fn build_menu_bar_row() -> gtk4::Box {
+fn build_formatting_toolbar() -> (gtk4::Box, gtk4::MenuButton, gtk4::Button, gtk4::Button) {
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+    bar.add_css_class("progopad-fmt-bar");
+    bar.set_valign(gtk4::Align::Center);
+
+    // Heading dropdown (H1 / H2 / H3 / Normal)
+    let h_menu = gio::Menu::new();
+    h_menu.append(Some("Heading 1"), Some("win.fmt-h1"));
+    h_menu.append(Some("Heading 2"), Some("win.fmt-h2"));
+    h_menu.append(Some("Heading 3"), Some("win.fmt-h3"));
+    h_menu.append(Some("Normal text"), Some("win.fmt-normal"));
+    let h_btn = gtk4::MenuButton::builder()
+        .label("H")
+        .menu_model(&h_menu)
+        .tooltip_text("Heading style (Ctrl+Alt+1/2/3/0)")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    h_btn.add_css_class("flat");
+    h_btn.add_css_class("progopad-fmt-btn");
+
+    // Lists dropdown (Bullet / Numbered / Checklist / Toggle Done)
+    let l_menu = gio::Menu::new();
+    l_menu.append(Some("Bullet List"), Some("win.list-bullet"));
+    l_menu.append(Some("Numbered List"), Some("win.list-numbered"));
+    l_menu.append(Some("Checklist"), Some("win.list-checklist"));
+    l_menu.append(Some("Toggle Done"), Some("win.list-toggle-done"));
+    let l_btn = gtk4::MenuButton::builder()
+        .icon_name("view-list-bullet-symbolic")
+        .menu_model(&l_menu)
+        .tooltip_text("List formatting")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    l_btn.add_css_class("flat");
+    l_btn.add_css_class("progopad-fmt-btn");
+
+    // Bold
+    let bold_btn = gtk4::Button::builder()
+        .label("B")
+        .tooltip_text("Bold (Ctrl+B)")
+        .action_name("win.fmt-bold")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    bold_btn.add_css_class("flat");
+    bold_btn.add_css_class("progopad-fmt-btn");
+    bold_btn.add_css_class("progopad-fmt-bold");
+
+    // Italic
+    let italic_btn = gtk4::Button::builder()
+        .label("I")
+        .tooltip_text("Italic (Ctrl+I)")
+        .action_name("win.fmt-italic")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    italic_btn.add_css_class("flat");
+    italic_btn.add_css_class("progopad-fmt-btn");
+    italic_btn.add_css_class("progopad-fmt-italic");
+
+    // Crisp vector chain-link icon (works identically on every Linux icon theme)
+    let link_icon = gtk4::DrawingArea::builder()
+        .content_width(18)
+        .content_height(18)
+        .valign(gtk4::Align::Center)
+        .halign(gtk4::Align::Center)
+        .build();
+    link_icon.set_draw_func(|area, cr, w, h| {
+        let fg = area.color();
+        cr.set_source_rgba(
+            f64::from(fg.red()),
+            f64::from(fg.green()),
+            f64::from(fg.blue()),
+            f64::from(fg.alpha()),
+        );
+        cr.set_line_width(1.55);
+        cr.set_line_cap(gtk4::cairo::LineCap::Round);
+        cr.translate(f64::from(w) / 2.0, f64::from(h) / 2.0);
+        cr.rotate(-std::f64::consts::FRAC_PI_4);
+        // Left pill arc (open toward center)
+        cr.new_sub_path();
+        cr.arc(-3.6, 0.0, 2.7, std::f64::consts::FRAC_PI_2, 3.0 * std::f64::consts::FRAC_PI_2);
+        cr.line_to(-1.2, -2.7);
+        cr.move_to(-3.6, 2.7);
+        cr.line_to(-1.2, 2.7);
+        let _ = cr.stroke();
+        // Right pill arc (open toward center)
+        cr.new_sub_path();
+        cr.arc(3.6, 0.0, 2.7, -std::f64::consts::FRAC_PI_2, std::f64::consts::FRAC_PI_2);
+        cr.line_to(1.2, 2.7);
+        cr.move_to(3.6, -2.7);
+        cr.line_to(1.2, -2.7);
+        let _ = cr.stroke();
+        // Center bridge bar
+        cr.move_to(-2.1, 0.0);
+        cr.line_to(2.1, 0.0);
+        let _ = cr.stroke();
+    });
+
+    // Insert Markdown link
+    let link_btn = gtk4::Button::builder()
+        .child(&link_icon)
+        .tooltip_text("Insert link (Ctrl+Shift+L)")
+        .action_name("win.fmt-link")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    link_btn.add_css_class("flat");
+    link_btn.add_css_class("progopad-fmt-btn");
+
+    // Clear Markdown formatting
+    let clear_btn = gtk4::Button::builder()
+        .icon_name("edit-clear-symbolic")
+        .tooltip_text("Clear formatting (Ctrl+Shift+\\)")
+        .action_name("win.fmt-clear")
+        .valign(gtk4::Align::Center)
+        .focus_on_click(false)
+        .build();
+    clear_btn.add_css_class("flat");
+    clear_btn.add_css_class("progopad-fmt-btn");
+
+    bar.append(&h_btn);
+    bar.append(&l_btn);
+    bar.append(&bold_btn);
+    bar.append(&italic_btn);
+    bar.append(&link_btn);
+    bar.append(&clear_btn);
+    (bar, h_btn, bold_btn, italic_btn)
+}
+
+fn build_menu_bar_row() -> (gtk4::Box, gtk4::MenuButton, gtk4::Button, gtk4::Button) {
     let menu_bar = gtk4::PopoverMenuBar::from_model(Some(&build_menu_bar_model()));
     menu_bar.add_css_class("progopad-menubar");
     menu_bar.set_valign(gtk4::Align::Center);
 
-    let menu_spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
-    menu_spacer.set_hexpand(true);
+    let left_spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    left_spacer.set_hexpand(true);
+
+    let (fmt_toolbar, h_btn, bold_btn, italic_btn) = build_formatting_toolbar();
+
+    let right_spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    right_spacer.set_hexpand(true);
 
     let lock_btn = gtk4::Button::builder()
         .icon_name("changes-prevent-symbolic")
@@ -1290,10 +1480,12 @@ fn build_menu_bar_row() -> gtk4::Box {
     let menu_row = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
     menu_row.add_css_class("progopad-menubar-row");
     menu_row.append(&menu_bar);
-    menu_row.append(&menu_spacer);
+    menu_row.append(&left_spacer);
+    menu_row.append(&fmt_toolbar);
+    menu_row.append(&right_spacer);
     menu_row.append(&lock_btn);
     menu_row.append(&settings_btn);
-    menu_row
+    (menu_row, h_btn, bold_btn, italic_btn)
 }
 
 fn build_status_bar() -> (
@@ -1407,6 +1599,14 @@ pub(crate) fn load_app_icon_widget(size_px: i32) -> gtk4::Image {
 
 fn build_editor_extra_menu() -> gio::Menu {
     let menu = gio::Menu::new();
+    let style_sec = gio::Menu::new();
+    style_sec.append(Some("Bold"), Some("win.fmt-bold"));
+    style_sec.append(Some("Italic"), Some("win.fmt-italic"));
+    style_sec.append(Some("Strikethrough"), Some("win.fmt-strike"));
+    style_sec.append(Some("Inline Code"), Some("win.fmt-code"));
+    style_sec.append(Some("Clear Formatting"), Some("win.fmt-clear"));
+    menu.append_section(None, &style_sec);
+
     let lists = gio::Menu::new();
     lists.append(Some("Bullet List"), Some("win.list-bullet"));
     lists.append(Some("Numbered List"), Some("win.list-numbered"));
@@ -1415,6 +1615,7 @@ fn build_editor_extra_menu() -> gio::Menu {
     menu.append_section(None, &lists);
 
     let insert = gio::Menu::new();
+    insert.append(Some("Insert Link…"), Some("win.fmt-link"));
     insert.append(Some("Open Link in Browser"), Some("win.open-link"));
     insert.append(Some("Insert Divider"), Some("win.insert-divider"));
     insert.append(Some("Insert Date and Time"), Some("win.insert-datetime"));
@@ -1490,6 +1691,19 @@ fn build_menu_bar_model() -> gio::Menu {
     edit_menu.append_submenu(Some("Lists"), &lists_menu);
 
     let fmt_menu = gio::Menu::new();
+    let text_styles = gio::Menu::new();
+    text_styles.append(Some("Heading 1"), Some("win.fmt-h1"));
+    text_styles.append(Some("Heading 2"), Some("win.fmt-h2"));
+    text_styles.append(Some("Heading 3"), Some("win.fmt-h3"));
+    text_styles.append(Some("Normal Text"), Some("win.fmt-normal"));
+    text_styles.append(Some("Bold"), Some("win.fmt-bold"));
+    text_styles.append(Some("Italic"), Some("win.fmt-italic"));
+    text_styles.append(Some("Strikethrough"), Some("win.fmt-strike"));
+    text_styles.append(Some("Inline Code"), Some("win.fmt-code"));
+    text_styles.append(Some("Insert Link…"), Some("win.fmt-link"));
+    text_styles.append(Some("Clear Formatting"), Some("win.fmt-clear"));
+    fmt_menu.append_section(None, &text_styles);
+
     let line_ops = gio::Menu::new();
     line_ops.append(Some("Duplicate Line"), Some("win.duplicate-line"));
     line_ops.append(Some("Move Line Up"), Some("win.move-line-up"));
@@ -1696,7 +1910,78 @@ pub(crate) fn create_tab(state: &Rc<WindowState>) -> Rc<NoteTab> {
     });
     tab.header_box.add_controller(drop_target);
 
-    // Buffer change handler: title, dirty indicator, autosave, stats, local spell check.
+    // Hover over any blue link -> pointing hand cursor; everywhere else -> normal text I-beam.
+    let link_motion = gtk4::EventControllerMotion::new();
+    link_motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    let t_hover = Rc::downgrade(&tab);
+    link_motion.connect_motion(move |_, x, y| {
+        let Some(tab) = t_hover.upgrade() else {
+            return;
+        };
+        let (bx, by) =
+            tab.view
+                .window_to_buffer_coords(gtk4::TextWindowType::Widget, x as i32, y as i32);
+        let on_link = tab
+            .view
+            .iter_at_location(bx, by)
+            .is_some_and(|iter| tab.md_tags.url_at_iter(&tab.buffer, &iter).is_some());
+        tab.view
+            .set_cursor_from_name(Some(if on_link { "pointer" } else { "text" }));
+    });
+    tab.view.add_controller(link_motion);
+
+    // Single left-click directly on any link opens it safely in the browser
+    // (ignores drags/selections and Shift+Click so editing text still works naturally).
+    let link_click = gtk4::GestureClick::new();
+    link_click.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    link_click.set_button(gdk::BUTTON_PRIMARY);
+    let press_pos = Rc::new(Cell::new((0.0f64, 0.0f64)));
+    let pp_set = press_pos.clone();
+    let t_clear_pending = Rc::downgrade(&tab);
+    link_click.connect_pressed(move |_, _, x, y| {
+        pp_set.set((x, y));
+        if let Some(tab) = t_clear_pending.upgrade() {
+            tab.pending_bold.set(false);
+            tab.pending_italic.set(false);
+        }
+    });
+    let s_link = Rc::downgrade(state);
+    let t_link = Rc::downgrade(&tab);
+    link_click.connect_released(move |gesture, n_press, x, y| {
+        if n_press != 1 {
+            return;
+        }
+        let (px, py) = press_pos.get();
+        if (x - px).abs() + (y - py).abs() > 4.0 {
+            return;
+        }
+        if gesture
+            .current_event_state()
+            .contains(gdk::ModifierType::SHIFT_MASK)
+        {
+            return;
+        }
+        let (Some(state), Some(tab)) = (s_link.upgrade(), t_link.upgrade()) else {
+            return;
+        };
+        if tab.buffer.has_selection() {
+            return;
+        }
+        let (bx, by) =
+            tab.view
+                .window_to_buffer_coords(gtk4::TextWindowType::Widget, x as i32, y as i32);
+        let Some(iter) = tab.view.iter_at_location(bx, by) else {
+            return;
+        };
+        if let Some(url) = tab.md_tags.url_at_iter(&tab.buffer, &iter)
+            && let Err(e) = gio::AppInfo::launch_default_for_uri(&url, gio::AppLaunchContext::NONE)
+        {
+            state.show_toast(&format!("Could not open link: {e}"));
+        }
+    });
+    tab.view.add_controller(link_click);
+
+    // Buffer change handler: title, dirty indicator, autosave, stats, local spell check, live Markdown styling.
     let state_weak = Rc::downgrade(state);
     let tab_weak = Rc::downgrade(&tab);
     tab.buffer.connect_changed(move |_| {
@@ -1709,6 +1994,7 @@ pub(crate) fn create_tab(state: &Rc<WindowState>) -> Rc<NoteTab> {
                 state.schedule_autosave();
             }
             tab.refresh_title();
+            tab.refresh_markdown_styles();
             schedule_stats_refresh(&state, &tab);
             if state.spell_check_enabled.get() {
                 schedule_spell_check(&state, &tab);
@@ -1792,7 +2078,8 @@ fn open_selected_link(state: &Rc<WindowState>) {
             if !le.ends_line() {
                 le.forward_to_line_end();
             }
-            tab.buffer.text(&ls, &le, false).to_string()
+            // Include hidden Markdown link URL markers when extracting link.
+            tab.buffer.text(&ls, &le, true).to_string()
         })
         .unwrap_or_default();
 
@@ -2250,6 +2537,64 @@ fn register_actions(state: &Rc<WindowState>, app: &adw::Application) {
         }
     });
 
+    // Markdown plain-text formatting actions (lossless text + live GtkTextTag overlay, respects read-only)
+    let add_fmt_action = |name: &str, handler: fn(&sourceview5::Buffer)| {
+        add_win_action(win, state, name, move |s| {
+            if s.is_unlocked()
+                && let Some(tab) = s.active_tab()
+            {
+                if tab.is_readonly.get() {
+                    s.show_toast("Note is read-only.");
+                    return;
+                }
+                handler(&tab.buffer);
+                tab.refresh_markdown_styles();
+                s.update_fmt_toolbar(&tab);
+                tab.view.grab_focus();
+            }
+        });
+    };
+    add_fmt_action("fmt-h1", |b| crate::md_format::set_heading_on_buffer(b, 1));
+    add_fmt_action("fmt-h2", |b| crate::md_format::set_heading_on_buffer(b, 2));
+    add_fmt_action("fmt-h3", |b| crate::md_format::set_heading_on_buffer(b, 3));
+    add_fmt_action("fmt-normal", |b| crate::md_format::set_heading_on_buffer(b, 0));
+    add_win_action(win, state, "fmt-bold", |s| {
+        if s.is_unlocked()
+            && let Some(tab) = s.active_tab()
+        {
+            if tab.is_readonly.get() {
+                s.show_toast("Note is read-only.");
+                return;
+            }
+            crate::md_format::toggle_inline_on_tab(&tab, "**");
+            tab.refresh_markdown_styles();
+            s.update_fmt_toolbar(&tab);
+            tab.view.grab_focus();
+        }
+    });
+    add_win_action(win, state, "fmt-italic", |s| {
+        if s.is_unlocked()
+            && let Some(tab) = s.active_tab()
+        {
+            if tab.is_readonly.get() {
+                s.show_toast("Note is read-only.");
+                return;
+            }
+            crate::md_format::toggle_inline_on_tab(&tab, "*");
+            tab.refresh_markdown_styles();
+            s.update_fmt_toolbar(&tab);
+            tab.view.grab_focus();
+        }
+    });
+    add_fmt_action("fmt-strike", |b| crate::md_format::toggle_inline_on_buffer(b, "~~"));
+    add_fmt_action("fmt-code", |b| crate::md_format::toggle_inline_on_buffer(b, "`"));
+    add_fmt_action("fmt-clear", crate::md_format::clear_formatting_on_buffer);
+    add_win_action(win, state, "fmt-link", |s| {
+        if s.is_unlocked() {
+            crate::md_format::show_insert_link_dialog(s);
+        }
+    });
+
     // Smart lists & formatting
     add_buf_action(win, state, "list-bullet", |b| {
         editor_ops::toggle_list(b, ListKind::Bullet);
@@ -2416,6 +2761,14 @@ fn register_actions(state: &Rc<WindowState>, app: &adw::Application) {
     app.set_accels_for_action("win.search-all", &["<Ctrl><Shift>f"]);
     app.set_accels_for_action("win.goto-line", &["<Ctrl>g"]);
     app.set_accels_for_action("win.insert-datetime", &["F5"]);
+    app.set_accels_for_action("win.fmt-bold", &["<Ctrl>b"]);
+    app.set_accels_for_action("win.fmt-italic", &["<Ctrl>i"]);
+    app.set_accels_for_action("win.fmt-link", &["<Ctrl><Shift>l"]);
+    app.set_accels_for_action("win.fmt-clear", &["<Ctrl><Shift>backslash"]);
+    app.set_accels_for_action("win.fmt-h1", &["<Ctrl><Alt>1"]);
+    app.set_accels_for_action("win.fmt-h2", &["<Ctrl><Alt>2"]);
+    app.set_accels_for_action("win.fmt-h3", &["<Ctrl><Alt>3"]);
+    app.set_accels_for_action("win.fmt-normal", &["<Ctrl><Alt>0"]);
     app.set_accels_for_action("win.list-bullet", &["<Ctrl><Alt>b"]);
     app.set_accels_for_action("win.list-numbered", &["<Ctrl><Alt>n"]);
     app.set_accels_for_action("win.list-checklist", &["<Ctrl><Alt>c"]);

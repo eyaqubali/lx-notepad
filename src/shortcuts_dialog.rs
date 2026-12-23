@@ -9,7 +9,7 @@ const SHORTCUT_GROUPS: &[(&str, &[(&str, &str)])] = &[
         "Tabs & Files",
         &[
             ("New tab", "Ctrl + N"),
-            ("Open file (28 plain-text formats)", "Ctrl + O"),
+            ("Open file (58+ plain-text formats)", "Ctrl + O"),
             ("Save opened disk file", "Ctrl + S"),
             ("Save As (export unencrypted)", "Ctrl + Shift + S"),
             ("Close tab (keeps note)", "Ctrl + W"),
@@ -26,6 +26,9 @@ const SHORTCUT_GROUPS: &[(&str, &[(&str, &str)])] = &[
         &[
             ("Undo / Redo", "Ctrl + Z / Ctrl + Y or Ctrl + Shift + Z"),
             ("Cut / Copy / Paste / Select All", "Ctrl + X / C / V / A"),
+            ("Heading 1 / 2 / 3 / Normal", "Ctrl + Alt + 1 / 2 / 3 / 0"),
+            ("Bold / Italic", "Ctrl + B / Ctrl + I"),
+            ("Insert link / Clear formatting", "Ctrl + Shift + L / Ctrl + Shift + \\"),
             ("Bullet list (• )", "Ctrl + Alt + B"),
             ("Numbered list (1. )", "Ctrl + Alt + N"),
             ("Checklist (- [ ] )", "Ctrl + Alt + C"),
@@ -63,8 +66,8 @@ const SHORTCUT_GROUPS: &[(&str, &[(&str, &str)])] = &[
 pub fn show_shortcuts_dialog(parent: &adw::ApplicationWindow) {
     let dialog = adw::Dialog::builder()
         .title("Keyboard Shortcuts")
-        .content_width(580)
-        .content_height(560)
+        .content_width(620)
+        .content_height(460)
         .can_close(true)
         .build();
 

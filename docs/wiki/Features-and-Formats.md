@@ -38,14 +38,17 @@
 
 ---
 
-## 28 Supported Plain-Text Formats
+## 58 Supported Plain-Text Formats (+ 15 Dotfiles/Extensionless)
 
-| Category | Extensions |
+| Category | Extensions / Names |
 |---|---|
-| **Text** | `.txt`, `.md`, `.log` |
-| **Data & Settings** | `.csv`, `.tsv`, `.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.conf` |
-| **Code** | `.sh`, `.py`, `.js`, `.ts`, `.html`, `.css`, `.rs`, `.dart`, `.kt`, `.java`, `.c`, `.cpp`, `.h`, `.sql` |
-| **Subtitles** | `.srt`, `.vtt` |
+| **Text (3)** | `.txt`, `.md`, `.log` |
+| **Data & Settings (18)** | `.csv`, `.tsv`, `.json`, `.ndjson`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.conf`, `.cfg`, `.properties`, `.env`, `.editorconfig`, `.graphql`, `.lock`, `.tf`, `.cmake` |
+| **Code & Scripts (29)** | `.sh`, `.bash`, `.zsh`, `.fish`, `.py`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.html`, `.css`, `.rs`, `.go`, `.php`, `.rb`, `.swift`, `.lua`, `.r`, `.scala`, `.dart`, `.kt`, `.java`, `.c`, `.cpp`, `.h`, `.sql`, `.gradle` |
+| **Docs, Diffs & Subtitles (8)** | `.rst`, `.org`, `.tex`, `.diff`, `.patch`, `.srt`, `.vtt`, `.ass` |
+| **Extensionless & Dotfiles (15)** | `README`, `LICENSE`, `NOTICE`, `CHANGELOG`, `AUTHORS`, `Makefile`, `Dockerfile`, `Containerfile`, `.gitignore`, `.gitattributes`, `.dockerignore`, `.env`, `.bashrc`, `.zshrc`, `.profile` |
+
+Plus a **smart UTF-8/UTF-16 plain-text fallback** for unknown non-binary extensions (up to 50 MiB).
 
 ### Rules for Opened Disk Files
 - **Stay at original location** and remain **unencrypted** — clearly marked with a `DISK` badge and `File · unencrypted` label.
@@ -53,5 +56,5 @@
 - **External change detection** warns you if another program modified the file on disk.
 - **Copy into Notes (Encrypted)** creates an encrypted copy in your vault without deleting the original file.
 - **Encoding & line-ending preservation:** Detects and preserves **UTF-8**, **UTF-8 BOM**, **UTF-16 LE/BE**, and legacy **Windows-1252**, plus **LF / CRLF**.
-- **Safety:** Never executes scripts, never renders HTML, and shows a friendly message for unsupported binary formats (e.g., `.docx`, `.pdf`, images).
-- **Default App page:** Opt-in checkboxes in *Settings → Default App* (verified against `shared-mime-info`; `.ts` uses `text/vnd.trolltech.linguist` rather than `video/mp2t`).
+- **Safety:** Never executes scripts, never renders HTML, and shows a friendly message for known binary formats (e.g., `.docx`, `.pdf`, images, archives, audio/video, executables, databases) and invalid binary blobs.
+- **Default App page:** On first launch (native installs), Lx Notepad automatically sets everyday notepad, note, doc, diff, subtitle (`.txt`, `.md`, `.log`, `.srt`, `.vtt`, `.ass`, `.rst`, `.org`, `.diff`, `.patch`), and unassigned formats **once** — never overwriting developers' assigned code/browser editors. Toggle any of the **58 formats** ON or OFF anytime in *Settings → Default App* (`.ts` avoids `video/mp2t`, `.ass` uses `text/x-ssa` not `audio/aac`, and `.tsx` avoids `application/x-tiled-tsx`).

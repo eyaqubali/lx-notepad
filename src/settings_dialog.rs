@@ -12,20 +12,121 @@ use zeroize::Zeroizing;
 use crate::crypto::{VaultHeader, create_encrypted_backup, decrypt_encrypted_backup, remove_auto_key_file};
 use crate::hardening::{ensure_secure_file, tighten_db_permissions};
 use crate::keyring;
-use crate::mime_defaults::{DESKTOP_ID, FORMAT_MIMES, is_app_default, is_sandboxed, set_default_handler};
+use crate::mime_defaults::{
+    DESKTOP_ID, FORMAT_MIMES, is_app_default, is_sandboxed, remove_default_handler,
+    set_default_handler,
+};
 use crate::spellcheck;
 use crate::window::{ThemeChoice, WindowState};
 
 pub fn show_settings_dialog(state: &Rc<WindowState>) {
-    let dialog = adw::PreferencesDialog::builder()
+    let dialog = adw::Dialog::builder()
         .title("Settings")
+        .content_width(780)
+        .content_height(470)
+        .follows_content_size(false)
         .build();
 
-    dialog.add(&build_editor_page(state));
-    dialog.add(&build_security_page(state, &dialog));
-    dialog.add(&build_backup_page(state, &dialog));
-    dialog.add(&build_default_app_page(state, &dialog));
+    let pages: [(&str, &str, &str, adw::PreferencesPage); 4] = [
+        ("editor", "Editor", "document-edit-symbolic", build_editor_page(state)),
+        ("security", "Security", "security-high-symbolic", build_security_page(state, &dialog)),
+        ("backup", "Backup", "drive-harddisk-symbolic", build_backup_page(state, &dialog)),
+        (
+            "defaults",
+            "Default App",
+            "document-open-symbolic",
+            build_default_app_page(state, &dialog),
+        ),
+    ];
 
+    let root = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    root.set_hexpand(true);
+    root.set_vexpand(true);
+
+    // Left sidebar navigation panel
+    let sidebar = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    sidebar.set_width_request(192);
+    sidebar.set_hexpand(false);
+    sidebar.set_vexpand(true);
+    sidebar.add_css_class("progopad-settings-sidebar");
+
+    let sidebar_title = gtk4::Label::new(Some("Settings"));
+    sidebar_title.set_halign(gtk4::Align::Start);
+    sidebar_title.add_css_class("progopad-settings-title");
+    sidebar.append(&sidebar_title);
+
+    let nav_list = gtk4::ListBox::new();
+    nav_list.set_selection_mode(gtk4::SelectionMode::Single);
+    nav_list.add_css_class("navigation-sidebar");
+    nav_list.add_css_class("progopad-settings-nav");
+
+    let stack = gtk4::Stack::new();
+    stack.set_transition_type(gtk4::StackTransitionType::Crossfade);
+    stack.set_transition_duration(140);
+    stack.set_hexpand(true);
+    stack.set_vexpand(true);
+
+    let header_title = adw::WindowTitle::new("Editor", "");
+    let header_bar = adw::HeaderBar::builder()
+        .show_start_title_buttons(false)
+        .show_end_title_buttons(true)
+        .title_widget(&header_title)
+        .build();
+
+    let mut page_meta: Vec<(&'static str, &'static str)> = Vec::with_capacity(pages.len());
+    for (id, label, icon_name, page) in pages {
+        let row_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 10);
+        row_box.set_margin_start(6);
+        row_box.set_margin_end(6);
+        row_box.set_margin_top(6);
+        row_box.set_margin_bottom(6);
+
+        let icon = gtk4::Image::from_icon_name(icon_name);
+        icon.set_pixel_size(16);
+        let text = gtk4::Label::new(Some(label));
+        text.set_halign(gtk4::Align::Start);
+        text.set_hexpand(true);
+        row_box.append(&icon);
+        row_box.append(&text);
+
+        let row = gtk4::ListBoxRow::new();
+        row.set_child(Some(&row_box));
+        nav_list.append(&row);
+
+        stack.add_named(&page, Some(id));
+        page_meta.push((id, label));
+    }
+
+    sidebar.append(&nav_list);
+
+    let sep = gtk4::Separator::new(gtk4::Orientation::Vertical);
+
+    let content_view = adw::ToolbarView::new();
+    content_view.set_hexpand(true);
+    content_view.set_vexpand(true);
+    content_view.add_top_bar(&header_bar);
+    content_view.set_content(Some(&stack));
+
+    let stack_for_nav = stack.clone();
+    let title_for_nav = header_title.clone();
+    nav_list.connect_row_selected(move |_, row| {
+        if let Some(row) = row
+            && let Some((id, label)) = page_meta.get(row.index().max(0) as usize)
+        {
+            stack_for_nav.set_visible_child_name(id);
+            title_for_nav.set_title(label);
+        }
+    });
+
+    if let Some(first_row) = nav_list.row_at_index(0) {
+        nav_list.select_row(Some(&first_row));
+    }
+
+    root.append(&sidebar);
+    root.append(&sep);
+    root.append(&content_view);
+
+    dialog.set_child(Some(&root));
     dialog.present(Some(&state.window));
 }
 
@@ -195,7 +296,7 @@ fn build_editor_page(state: &Rc<WindowState>) -> adw::PreferencesPage {
 
 fn build_security_page(
     state: &Rc<WindowState>,
-    parent: &adw::PreferencesDialog,
+    parent: &adw::Dialog,
 ) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder()
         .title("Security")
@@ -364,7 +465,7 @@ fn build_security_page(
     page
 }
 
-fn show_change_password_dialog(state: &Rc<WindowState>, parent: &adw::PreferencesDialog) {
+fn show_change_password_dialog(state: &Rc<WindowState>, parent: &adw::Dialog) {
     let dialog = adw::AlertDialog::builder()
         .heading("Change Vault Password")
         .body("Enter a new password (at least 8 characters).")
@@ -420,7 +521,7 @@ fn show_change_password_dialog(state: &Rc<WindowState>, parent: &adw::Preference
     dialog.present(Some(parent));
 }
 
-fn show_disable_password_dialog(state: &Rc<WindowState>, parent: &adw::PreferencesDialog) {
+fn show_disable_password_dialog(state: &Rc<WindowState>, parent: &adw::Dialog) {
     let dialog = adw::AlertDialog::builder()
         .heading("Disable Vault Password?")
         .body("Enter your current password to switch to Auto-Unlock mode.\n\nYour database stays SQLCipher-encrypted on disk, but anyone with access to your Linux user account or home folder will be able to open it.")
@@ -477,7 +578,7 @@ fn show_disable_password_dialog(state: &Rc<WindowState>, parent: &adw::Preferenc
     dialog.present(Some(parent));
 }
 
-fn show_enable_password_dialog(state: &Rc<WindowState>, parent: &adw::PreferencesDialog) {
+fn show_enable_password_dialog(state: &Rc<WindowState>, parent: &adw::Dialog) {
     let dialog = adw::AlertDialog::builder()
         .heading("Enable Vault Password")
         .body("Set a password (at least 8 characters) to lock Lx Notepad with Argon2id + XChaCha20-Poly1305 and remove the auto-unlock key file.")
@@ -569,7 +670,7 @@ fn show_enable_password_dialog(state: &Rc<WindowState>, parent: &adw::Preference
     dialog.present(Some(parent));
 }
 
-fn show_rotate_recovery_key_dialog(state: &Rc<WindowState>, parent: &adw::PreferencesDialog) {
+fn show_rotate_recovery_key_dialog(state: &Rc<WindowState>, parent: &adw::Dialog) {
     let Some(mut header) = state.vault_header.borrow().clone() else {
         return;
     };
@@ -619,7 +720,7 @@ fn show_rotate_recovery_key_dialog(state: &Rc<WindowState>, parent: &adw::Prefer
 
 fn build_backup_page(
     state: &Rc<WindowState>,
-    parent: &adw::PreferencesDialog,
+    parent: &adw::Dialog,
 ) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder()
         .title("Backup")
@@ -665,7 +766,7 @@ fn build_backup_page(
 
 fn prompt_backup_passphrase(
     state: &Rc<WindowState>,
-    parent: &adw::PreferencesDialog,
+    parent: &adw::Dialog,
     is_export: bool,
 ) {
     let heading = if is_export {
@@ -813,18 +914,18 @@ fn run_backup_restore(state: &Rc<WindowState>, passphrase: Zeroizing<String>) {
 
 fn build_default_app_page(
     state: &Rc<WindowState>,
-    parent: &adw::PreferencesDialog,
+    parent: &adw::Dialog,
 ) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder()
         .title("Default App")
-        .icon_name("preferences-desktop-default-applications-symbolic")
+        .icon_name("document-open-symbolic")
         .build();
 
     let sandboxed = is_sandboxed();
     let desc = if sandboxed {
-        "You are running inside a Snap or Flatpak sandbox. Default file associations are managed by your system Settings or File Manager."
+        "You are running inside a Snap or Flatpak sandbox. Default file associations are managed by your system Settings or File Manager. All 58 formats + 15 dotfiles still open inside Lx Notepad."
     } else {
-        "Defaults change only when you click Apply Defaults. Verified against shared-mime-info."
+        "Everyday notepad, subtitle, doc, diff, and unassigned formats are enabled once automatically on first launch (assigned code/browser editors are left untouched). Toggle any format ON or OFF below and click Apply Defaults."
     };
 
     let actions_group = adw::PreferencesGroup::builder()
@@ -855,6 +956,7 @@ fn build_default_app_page(
     let list_group = adw::PreferencesGroup::builder().build();
     let checks: Rc<RefCell<Vec<(&'static str, gtk4::CheckButton)>>> =
         Rc::new(RefCell::new(Vec::new()));
+    let syncing = Rc::new(std::cell::Cell::new(false));
 
     for entry in FORMAT_MIMES {
         let subtitle = match entry.note {
@@ -868,6 +970,23 @@ fn build_default_app_page(
         let chk = gtk4::CheckButton::new();
         chk.set_valign(gtk4::Align::Center);
         chk.set_sensitive(!sandboxed);
+        // Keep formats that share a MIME type (e.g., text/plain, application/yaml) in sync.
+        let checks_sync = checks.clone();
+        let syncing_flag = syncing.clone();
+        let mime = entry.mime;
+        chk.connect_toggled(move |btn| {
+            if syncing_flag.get() {
+                return;
+            }
+            syncing_flag.set(true);
+            let active = btn.is_active();
+            for (other_mime, other_chk) in checks_sync.borrow().iter() {
+                if *other_mime == mime && other_chk != btn {
+                    other_chk.set_active(active);
+                }
+            }
+            syncing_flag.set(false);
+        });
         row.add_prefix(&chk);
         row.set_activatable_widget(Some(&chk));
         checks.borrow_mut().push((entry.mime, chk));
@@ -875,9 +994,16 @@ fn build_default_app_page(
     }
     page.add(&list_group);
 
+    let extra_group = adw::PreferencesGroup::builder()
+        .title("Dotfiles, Extensionless & Unknown Text Files")
+        .description("Also opens README, LICENSE, NOTICE, CHANGELOG, AUTHORS, Makefile, Dockerfile, Containerfile, .gitignore, .gitattributes, .dockerignore, .env, .bashrc, .zshrc, .profile, and any valid UTF-8/UTF-16 plain-text file (up to 50 MiB). Right-click any file in Files → Open With… to assign it without changing other editors.")
+        .build();
+    page.add(&extra_group);
+
     // Load current OS defaults off the main thread so Settings opens instantaneously!
     if !sandboxed {
         let checks_bg = checks.clone();
+        let syncing_bg = syncing.clone();
         glib::spawn_future_local(async move {
             let unique_mimes: Vec<&'static str> = {
                 let mut seen = std::collections::HashSet::new();
@@ -896,62 +1022,86 @@ fn build_default_app_page(
             })
             .await;
             if let Ok(defaults) = result {
+                syncing_bg.set(true);
                 for (mime, chk) in checks_bg.borrow().iter() {
                     if let Some(&is_def) = defaults.get(mime) {
                         chk.set_active(is_def);
                     }
                 }
+                syncing_bg.set(false);
             }
         });
     }
 
     let c1 = checks.clone();
+    let sy1 = syncing.clone();
     select_all_btn.connect_clicked(move |_| {
+        sy1.set(true);
         for (_, chk) in c1.borrow().iter() {
             chk.set_active(true);
         }
+        sy1.set(false);
     });
     let c2 = checks.clone();
+    let sy2 = syncing.clone();
     clear_all_btn.connect_clicked(move |_| {
+        sy2.set(true);
         for (_, chk) in c2.borrow().iter() {
             chk.set_active(false);
         }
+        sy2.set(false);
     });
     let s = Rc::downgrade(state);
     let p = parent.downgrade();
     apply_btn.connect_clicked(move |btn| {
         let mut seen = std::collections::HashSet::new();
-        let selected_mimes: Vec<&'static str> = checks
-            .borrow()
-            .iter()
-            .filter(|(_, chk)| chk.is_active())
-            .map(|(mime, _)| *mime)
-            .filter(|m| seen.insert(*m))
-            .collect();
+        let mut to_enable: Vec<&'static str> = Vec::new();
+        let mut to_disable: Vec<&'static str> = Vec::new();
+        for (mime, chk) in checks.borrow().iter() {
+            if seen.insert(*mime) {
+                if chk.is_active() {
+                    to_enable.push(*mime);
+                } else {
+                    to_disable.push(*mime);
+                }
+            }
+        }
         btn.set_sensitive(false);
         let btn_weak = btn.downgrade();
         let s2 = s.clone();
         glib::spawn_future_local(async move {
             let result = gio::spawn_blocking(move || {
-                let mut applied = 0usize;
+                let mut enabled = 0usize;
+                let mut disabled = 0usize;
                 let mut errors = 0usize;
-                for mime in selected_mimes {
+                for mime in to_enable {
                     match set_default_handler(mime, DESKTOP_ID) {
-                        Ok(()) => applied += 1,
+                        Ok(()) => enabled += 1,
                         Err(_) => errors += 1,
                     }
                 }
-                (applied, errors)
+                for mime in to_disable {
+                    match remove_default_handler(mime, DESKTOP_ID) {
+                        Ok(true) => disabled += 1,
+                        Ok(false) => {}
+                        Err(_) => errors += 1,
+                    }
+                }
+                (enabled, disabled, errors)
             })
             .await;
             if let Some(b) = btn_weak.upgrade() {
                 b.set_sensitive(true);
             }
-            if let (Ok((applied, errors)), Some(state)) = (result, s2.upgrade()) {
+            if let (Ok((enabled, disabled, errors)), Some(state)) = (result, s2.upgrade()) {
                 let msg = if errors == 0 {
-                    format!("Applied Lx Notepad as default for {applied} MIME type(s).")
+                    if disabled > 0 {
+                        format!("Defaults updated: {enabled} on, {disabled} turned off.")
+                    } else {
+                        format!("Applied Lx Notepad as default for {enabled} MIME type(s).")
+                    }
                 } else {
-                    format!("Applied {applied}, failed {errors}. Install com.progomon.LxNotepad.desktop first.")
+                    format!("Updated ({enabled} on, {disabled} off), {errors} failed. Install com.progomon.LxNotepad.desktop first.")
                 };
                 state.show_toast(&msg);
             }

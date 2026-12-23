@@ -21,6 +21,7 @@ apps:
       - wayland
       - x11
       - home
+      - removable-media
       - password-manager-service
 
 parts:
