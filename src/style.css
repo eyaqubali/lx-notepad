@@ -730,6 +730,11 @@ menubutton.progopad-fmt-btn > button {
     background-color: transparent;
 }
 
+menubutton.progopad-fmt-heading > button {
+    min-width: 44px;
+    font-variant-numeric: tabular-nums;
+}
+
 button.progopad-fmt-bold {
     font-weight: 800;
     font-family: sans-serif;

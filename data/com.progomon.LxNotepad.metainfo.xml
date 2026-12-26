@@ -58,17 +58,22 @@
   <screenshots>
     <screenshot type="default">
       <caption>Clean tabbed plain-text editor in Light theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.3/screenshots/light.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.4/screenshots/light.png</image>
     </screenshot>
     <screenshot>
       <caption>Clean tabbed plain-text editor in Dark theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.3/screenshots/dark.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.4/screenshots/dark.png</image>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.4" date="2026-12-26">
+      <description>
+        <p>Cleaner No Password Set lock dialog, reliable Save As flow with clearer wording, dynamic Undo/Redo enable/disable state, steady 2-character heading indicator (NT/H1/H2/H3), and updated .deb description.</p>
+      </description>
+    </release>
     <release version="0.1.3" date="2026-12-23">
       <description>
         <p>Expanded to 58 plain-text extensions plus 15 dotfiles/extensionless names, smart UTF-8/UTF-16 fallback, case-insensitive Open filter, Snap USB drive support (removable-media), and Snap launch fix.</p>

@@ -12,6 +12,7 @@ use crate::file_formats::{
     file_changed_on_disk, file_display_name, is_known_binary_path, is_supported_path,
     load_external_file, unsupported_file_message, write_external_file,
 };
+use gtk4::glib;
 use crate::tab::NoteTab;
 use crate::text_stats::{LineEnding, compute_stats};
 use crate::window::{WindowState, create_tab};
@@ -52,10 +53,24 @@ pub fn show_open_file_dialog(state: &Rc<WindowState>) {
 
     let s = Rc::downgrade(state);
     dialog.open(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        if let (Ok(file), Some(state)) = (res, s.upgrade())
-            && let Some(path) = file.path()
-        {
-            open_external_path(&state, path);
+        let Some(state) = s.upgrade() else {
+            return;
+        };
+        match res {
+            Ok(file) => {
+                if let Some(path) = file.path() {
+                    open_external_path(&state, path);
+                }
+            }
+            Err(err) => {
+                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed) {
+                    show_error_dialog(
+                        &state.window,
+                        "Could Not Open File Dialog",
+                        &err.to_string(),
+                    );
+                }
+            }
         }
     });
 }
@@ -215,21 +230,25 @@ pub fn save_tab(state: &Rc<WindowState>, tab_id: u64) {
 
 pub fn prompt_save_tab_as(state: &Rc<WindowState>, tab_id: u64) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Save Unencrypted File?")
-        .body("Files saved to disk (including .txt and other plain-text formats) are not encrypted. Anyone with access to the file can read its contents.")
+        .heading("Save a Plain-Text Copy?")
+        .body("Your note stays encrypted inside Lx Notepad.\n\nThe copy you save to your computer will not be encrypted, so anyone who can open that file can read it.")
         .build();
     dialog.add_response("cancel", "Cancel");
-    dialog.add_response("continue", "Choose Location…");
-    dialog.set_response_appearance("continue", adw::ResponseAppearance::Suggested);
-    dialog.set_default_response(Some("continue"));
+    dialog.add_response("save", "Save As…");
+    dialog.set_response_appearance("save", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("save"));
     dialog.set_close_response("cancel");
 
     let s = Rc::downgrade(state);
     dialog.connect_response(None, move |_, response| {
-        if response == "continue"
-            && let Some(state) = s.upgrade()
-        {
-            show_save_as_file_dialog(&state, tab_id);
+        if response == "save" {
+            let s_idle = s.clone();
+            // Defer opening the native file chooser until the alert dialog finishes closing.
+            glib::idle_add_local_once(move || {
+                if let Some(state) = s_idle.upgrade() {
+                    show_save_as_file_dialog(&state, tab_id);
+                }
+            });
         }
     });
     dialog.present(Some(&state.window));
@@ -261,27 +280,49 @@ fn show_save_as_file_dialog(state: &Rc<WindowState>, tab_id: u64) {
 
     let s = Rc::downgrade(state);
     dialog.save(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        if let (Ok(file), Some(state)) = (res, s.upgrade())
-            && let Some(mut path) = file.path()
-            && let Some(tab) = state.tab_by_id(tab_id)
-        {
-            if path.extension().is_none() && !is_supported_path(&path) {
-                path.set_extension("txt");
-            } else if is_known_binary_path(&path) {
-                show_error_dialog(
-                    &state.window,
-                    "Unsupported File Format",
-                    &unsupported_file_message(&path),
-                );
-                return;
+        let Some(state) = s.upgrade() else {
+            return;
+        };
+        match res {
+            Ok(file) => {
+                let Some(mut path) = file.path() else {
+                    show_error_dialog(
+                        &state.window,
+                        "Could Not Save File",
+                        "Selected location is not a local file path.",
+                    );
+                    return;
+                };
+                let Some(tab) = state.tab_by_id(tab_id) else {
+                    return;
+                };
+                if path.extension().is_none() && !is_supported_path(&path) {
+                    path.set_extension("txt");
+                } else if is_known_binary_path(&path) {
+                    show_error_dialog(
+                        &state.window,
+                        "Unsupported File Format",
+                        &unsupported_file_message(&path),
+                    );
+                    return;
+                }
+                let encoding = tab
+                    .external_file
+                    .borrow()
+                    .as_ref()
+                    .map(|i| i.encoding)
+                    .unwrap_or(FileEncoding::Utf8);
+                perform_write_to_disk(&state, &tab, &path, encoding);
             }
-            let encoding = tab
-                .external_file
-                .borrow()
-                .as_ref()
-                .map(|i| i.encoding)
-                .unwrap_or(FileEncoding::Utf8);
-            perform_write_to_disk(&state, &tab, &path, encoding);
+            Err(err) => {
+                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed) {
+                    show_error_dialog(
+                        &state.window,
+                        "Could Not Open Save Dialog",
+                        &err.to_string(),
+                    );
+                }
+            }
         }
     });
 }
@@ -297,6 +338,7 @@ fn perform_write_to_disk(
     let bytes = encode_file_bytes(&text, encoding, eol);
     match write_external_file(path, &bytes, encoding) {
         Ok(new_info) => {
+            let name = file_display_name(&new_info.path);
             tab.preferred_line_ending.set(eol);
             tab.set_external_file(Some(new_info));
             tab.needs_db_save.set(true);
@@ -307,6 +349,7 @@ fn perform_write_to_disk(
                 state.update_status_file_info(tab);
             }
             state.schedule_autosave();
+            state.show_toast(&format!("Saved “{name}”."));
         }
         Err(msg) => {
             show_error_dialog(&state.window, "Could Not Save File", &msg);

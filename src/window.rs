@@ -168,6 +168,8 @@ pub(crate) struct WindowState {
     pub(crate) theme_action: gio::SimpleAction,
     close_other_action: gio::SimpleAction,
     close_all_action: gio::SimpleAction,
+    pub(crate) undo_action: gio::SimpleAction,
+    pub(crate) redo_action: gio::SimpleAction,
     // Formatting toolbar live active-state refs
     fmt_heading_btn: gtk4::MenuButton,
     fmt_bold_btn: gtk4::Button,
@@ -193,8 +195,25 @@ impl WindowState {
 
     pub(crate) fn show_toast(&self, msg: &str) {
         let toast = adw::Toast::new(msg);
-        toast.set_timeout(3);
+        toast.set_timeout(4);
+        toast.set_priority(adw::ToastPriority::High);
         self.toast_overlay.add_toast(toast);
+    }
+
+    pub(crate) fn sync_undo_redo_actions(&self) {
+        if !self.is_unlocked() {
+            self.undo_action.set_enabled(false);
+            self.redo_action.set_enabled(false);
+            return;
+        }
+        if let Some(tab) = self.active_tab() {
+            let editable = !tab.is_readonly.get();
+            self.undo_action.set_enabled(editable && tab.buffer.can_undo());
+            self.redo_action.set_enabled(editable && tab.buffer.can_redo());
+        } else {
+            self.undo_action.set_enabled(false);
+            self.redo_action.set_enabled(false);
+        }
     }
 
     pub(crate) fn note_user_activity(&self) {
@@ -383,7 +402,7 @@ impl WindowState {
             1 => ("H1", true),
             2 => ("H2", true),
             3 => ("H3", true),
-            _ => ("H", false),
+            _ => ("NT", false),
         };
         self.fmt_heading_btn.set_label(h_label);
         if h_active {
@@ -640,12 +659,49 @@ impl WindowState {
 
     /// Saves everything, checkpoints & closes SQLCipher, zeroizes DB key, clears editor text & undo history.
     pub(crate) fn lock_vault(self: &Rc<Self>) {
+        self.lock_vault_internal(true);
+    }
+
+    /// Background auto-lock (idle / screen lock / suspend): silently skips if no password is set.
+    pub(crate) fn try_auto_lock(self: &Rc<Self>) {
+        self.lock_vault_internal(false);
+    }
+
+    fn lock_vault_internal(self: &Rc<Self>, user_initiated: bool) {
         if !self.is_unlocked() {
             return;
         }
-        // In skip-password (auto-unlock) mode, prompt user to enable a password before locking.
+        // In skip-password (auto-unlock) mode, never spam background toasts.
+        // If the user explicitly clicked Lock / pressed Ctrl+L, show a clear dialog
+        // with a direct button to open Settings → Security.
         if self.vault_header.borrow().is_none() {
-            self.show_toast("Set a vault password in Settings → Security to lock.");
+            if user_initiated {
+                let dialog = adw::AlertDialog::builder()
+                    .heading("No Password Set")
+                    .body("Lx Notepad is currently set to open without a password (Auto-Unlock).\n\nSet a password first so you can lock your notes whenever you step away.")
+                    .build();
+                dialog.add_response("later", "Not Now");
+                dialog.add_response("setup", "Set Password…");
+                dialog.set_response_appearance("setup", adw::ResponseAppearance::Suggested);
+                dialog.set_default_response(Some("setup"));
+                dialog.set_close_response("later");
+
+                let s = Rc::downgrade(self);
+                dialog.connect_response(None, move |_, resp| {
+                    if resp == "setup" {
+                        let s_idle = s.clone();
+                        glib::idle_add_local_once(move || {
+                            if let Some(state) = s_idle.upgrade() {
+                                crate::settings_dialog::show_settings_dialog_on_page(
+                                    &state,
+                                    "security",
+                                );
+                            }
+                        });
+                    }
+                });
+                dialog.present(Some(&self.window));
+            }
             return;
         }
         self.find_bar.hide();
@@ -680,6 +736,7 @@ impl WindowState {
         }
         self.suppress_tab_close_db.set(false);
         self.rebuild_tabs_box();
+        self.sync_undo_redo_actions();
 
         self.root_stack.set_visible_child_name("vault");
         vault_ui::present_vault_screen(self);
@@ -804,8 +861,12 @@ pub fn build_main_window(
     );
     let close_other_action = gio::SimpleAction::new("close-other-tabs", None);
     let close_all_action = gio::SimpleAction::new("close-all-tabs", None);
+    let undo_action = gio::SimpleAction::new("undo", None);
+    let redo_action = gio::SimpleAction::new("redo", None);
     close_other_action.set_enabled(false);
     close_all_action.set_enabled(false);
+    undo_action.set_enabled(false);
+    redo_action.set_enabled(false);
 
     let state = Rc::new(WindowState {
         window: window.clone(),
@@ -866,6 +927,8 @@ pub fn build_main_window(
         theme_action,
         close_other_action,
         close_all_action,
+        undo_action,
+        redo_action,
         fmt_heading_btn,
         fmt_bold_btn,
         fmt_italic_btn,
@@ -887,7 +950,7 @@ pub fn build_main_window(
     let s_lock = Rc::downgrade(&state);
     let subs = autolock::subscribe_system_lock_signals(move || {
         if let Some(state) = s_lock.upgrade() {
-            state.lock_vault();
+            state.try_auto_lock();
         }
     });
     *state.dbus_subs.borrow_mut() = subs;
@@ -903,7 +966,7 @@ pub fn build_main_window(
             && state.is_unlocked()
             && state.last_activity.get().elapsed() >= Duration::from_secs(timeout)
         {
-            state.lock_vault();
+            state.try_auto_lock();
         }
         glib::ControlFlow::Continue
     });
@@ -1325,14 +1388,15 @@ fn build_formatting_toolbar() -> (gtk4::Box, gtk4::MenuButton, gtk4::Button, gtk
     h_menu.append(Some("Heading 3"), Some("win.fmt-h3"));
     h_menu.append(Some("Normal text"), Some("win.fmt-normal"));
     let h_btn = gtk4::MenuButton::builder()
-        .label("H")
+        .label("NT")
         .menu_model(&h_menu)
-        .tooltip_text("Heading style (Ctrl+Alt+1/2/3/0)")
+        .tooltip_text("Heading style: NT (Normal text), H1, H2, H3 (Ctrl+Alt+0/1/2/3)")
         .valign(gtk4::Align::Center)
         .focus_on_click(false)
         .build();
     h_btn.add_css_class("flat");
     h_btn.add_css_class("progopad-fmt-btn");
+    h_btn.add_css_class("progopad-fmt-heading");
 
     // Lists dropdown (Bullet / Numbered / Checklist / Toggle Done)
     let l_menu = gio::Menu::new();
@@ -2023,6 +2087,26 @@ pub(crate) fn create_tab(state: &Rc<WindowState>) -> Rc<NoteTab> {
         }
     });
 
+    let state_weak = Rc::downgrade(state);
+    let tab_weak = Rc::downgrade(&tab);
+    tab.buffer.connect_can_undo_notify(move |_| {
+        if let (Some(state), Some(tab)) = (state_weak.upgrade(), tab_weak.upgrade())
+            && state.active_tab().is_some_and(|active| active.id == tab.id)
+        {
+            state.sync_undo_redo_actions();
+        }
+    });
+
+    let state_weak = Rc::downgrade(state);
+    let tab_weak = Rc::downgrade(&tab);
+    tab.buffer.connect_can_redo_notify(move |_| {
+        if let (Some(state), Some(tab)) = (state_weak.upgrade(), tab_weak.upgrade())
+            && state.active_tab().is_some_and(|active| active.id == tab.id)
+        {
+            state.sync_undo_redo_actions();
+        }
+    });
+
     state.tabs.borrow_mut().push(tab.clone());
     state.rebuild_tabs_box();
     state.tab_view.set_selected_page(&tab.page);
@@ -2033,6 +2117,7 @@ pub(crate) fn create_tab(state: &Rc<WindowState>) -> Rc<NoteTab> {
     state.update_status_stats(tab.stats.get());
     state.update_status_file_info(&tab);
     state.update_selection_display(&tab);
+    state.sync_undo_redo_actions();
 
     tab
 }
@@ -2249,6 +2334,7 @@ fn connect_tab_view_signals(state: &Rc<WindowState>) {
             state.update_status_stats(tab.stats.get());
             state.update_status_file_info(&tab);
             state.update_selection_display(&tab);
+            state.sync_undo_redo_actions();
             state.scroll_tab_into_view(&tab);
             tab.view.grab_focus();
         }
@@ -2487,17 +2573,34 @@ fn register_actions(state: &Rc<WindowState>, app: &adw::Application) {
         }
     });
 
-    // Edit actions
-    add_buf_action(win, state, "undo", |buf| {
-        if buf.can_undo() {
-            buf.undo();
+    // Edit actions (Undo/Redo dynamically enabled only when history is available & editable)
+    let s_undo = Rc::downgrade(state);
+    state.undo_action.connect_activate(move |_, _| {
+        if let Some(state) = s_undo.upgrade()
+            && state.is_unlocked()
+            && let Some(tab) = state.active_tab()
+            && !tab.is_readonly.get()
+            && tab.buffer.can_undo()
+        {
+            tab.buffer.undo();
+            state.sync_undo_redo_actions();
         }
     });
-    add_buf_action(win, state, "redo", |buf| {
-        if buf.can_redo() {
-            buf.redo();
+    win.add_action(&state.undo_action);
+
+    let s_redo = Rc::downgrade(state);
+    state.redo_action.connect_activate(move |_, _| {
+        if let Some(state) = s_redo.upgrade()
+            && state.is_unlocked()
+            && let Some(tab) = state.active_tab()
+            && !tab.is_readonly.get()
+            && tab.buffer.can_redo()
+        {
+            tab.buffer.redo();
+            state.sync_undo_redo_actions();
         }
     });
+    win.add_action(&state.redo_action);
     add_win_action(win, state, "cut", |s| {
         if s.is_unlocked()
             && let Some(tab) = s.active_tab()

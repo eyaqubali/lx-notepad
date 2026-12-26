@@ -20,6 +20,10 @@ use crate::spellcheck;
 use crate::window::{ThemeChoice, WindowState};
 
 pub fn show_settings_dialog(state: &Rc<WindowState>) {
+    show_settings_dialog_on_page(state, "editor");
+}
+
+pub fn show_settings_dialog_on_page(state: &Rc<WindowState>, initial_page: &str) {
     let dialog = adw::Dialog::builder()
         .title("Settings")
         .content_width(780)
@@ -118,8 +122,12 @@ pub fn show_settings_dialog(state: &Rc<WindowState>) {
         }
     });
 
-    if let Some(first_row) = nav_list.row_at_index(0) {
-        nav_list.select_row(Some(&first_row));
+    let initial_idx = page_meta
+        .iter()
+        .position(|(id, _)| *id == initial_page)
+        .unwrap_or(0) as i32;
+    if let Some(target_row) = nav_list.row_at_index(initial_idx) {
+        nav_list.select_row(Some(&target_row));
     }
 
     root.append(&sidebar);

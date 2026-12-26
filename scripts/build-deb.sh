@@ -82,7 +82,7 @@ Recommends: gnome-keyring | org.freedesktop.secrets, hunspell, xdg-utils
 Description: Lx Notepad by Progomon — Secure offline plain-text notes for Linux
  Lx Notepad (by Progomon, developed by eyaqubali) is a fast, lightweight,
  offline plain-text notes app built with Rust, GTK4, libadwaita, GtkSourceView 5,
- and SQLCipher. Supports 28 plain-text formats, optional Argon2id +
+ and SQLCipher. Supports 58 plain-text formats, 15 dotfiles, optional Argon2id +
  XChaCha20-Poly1305 vault encryption, smart lists, regex search/replace,
  UTF-16/Windows-1252 files, and encrypted backups.
 EOF

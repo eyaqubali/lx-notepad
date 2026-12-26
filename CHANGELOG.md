@@ -4,6 +4,19 @@ All notable changes to **Lx Notepad** (by [Progomon](https://progomon.com), deve
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-26
+
+### Improved
+- Replaced the fleeting no-password lock toast with a clear **`No Password Set`** dialog featuring a direct **`Set Password…`** button (opens Settings → Security), and stopped background idle/screen-lock signals from nagging in Auto-Unlock mode.
+- Rewrote the **Save As…** export warning in plain, easy-to-read English (**`Save a Plain-Text Copy?`**) while preserving the honest unencrypted-file warning, and added a `"Saved “<filename>”."` confirmation toast.
+- Kept the top heading dropdown button at a steady 2 characters (**`NT`**, **`H1`**, **`H2`**, **`H3`**) so the toolbar never shifts when moving between headings and normal text.
+- Updated the `.deb` package description to accurately list **58 plain-text formats** and **15 dotfiles**.
+
+### Fixed
+- Fixed **Save As…** not opening reliably after confirming the warning dialog by deferring `gtk4::FileDialog::save()` with `glib::idle_add_local_once`.
+- **Open** and **Save As** now display real dialog errors instead of silently failing (while still ignoring user Cancel/`Dismissed`).
+- **`Edit → Undo`** and **`Edit → Redo`** now dynamically enable/disable based on actual buffer undo/redo history, vault lock state, and read-only mode.
+
 ## [0.1.3] - 2026-12-23
 
 ### Added

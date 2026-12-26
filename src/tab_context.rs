@@ -98,6 +98,7 @@ pub fn show_tab_context_popover(
             let next = !tab.is_readonly.get();
             tab.set_readonly(next);
             state.update_status_file_info(&tab);
+            state.sync_undo_redo_actions();
             state.schedule_autosave();
         }
     });
