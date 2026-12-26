@@ -111,6 +111,11 @@ pub fn show_settings_dialog_on_page(state: &Rc<WindowState>, initial_page: &str)
     content_view.add_top_bar(&header_bar);
     content_view.set_content(Some(&stack));
 
+    let initial_idx = page_meta
+        .iter()
+        .position(|(id, _)| *id == initial_page)
+        .unwrap_or(0) as i32;
+
     let stack_for_nav = stack.clone();
     let title_for_nav = header_title.clone();
     nav_list.connect_row_selected(move |_, row| {
@@ -122,10 +127,6 @@ pub fn show_settings_dialog_on_page(state: &Rc<WindowState>, initial_page: &str)
         }
     });
 
-    let initial_idx = page_meta
-        .iter()
-        .position(|(id, _)| *id == initial_page)
-        .unwrap_or(0) as i32;
     if let Some(target_row) = nav_list.row_at_index(initial_idx) {
         nav_list.select_row(Some(&target_row));
     }

@@ -29,6 +29,18 @@ pub fn attach_smart_keys(tab: &NoteTab, auto_pair_enabled: std::rc::Rc<std::cell
             | gdk::ModifierType::SUPER_MASK);
 
         match key {
+            gdk::Key::Up if relevant_mods == gdk::ModifierType::ALT_MASK => {
+                pending_bold.set(false);
+                pending_italic.set(false);
+                move_selected_lines(&buffer, -1);
+                return glib::Propagation::Stop;
+            }
+            gdk::Key::Down if relevant_mods == gdk::ModifierType::ALT_MASK => {
+                pending_bold.set(false);
+                pending_italic.set(false);
+                move_selected_lines(&buffer, 1);
+                return glib::Propagation::Stop;
+            }
             gdk::Key::Left
             | gdk::Key::Right
             | gdk::Key::Up
@@ -58,14 +70,6 @@ pub fn attach_smart_keys(tab: &NoteTab, auto_pair_enabled: std::rc::Rc<std::cell
                 if handle_smart_tab(&buffer, true) {
                     return glib::Propagation::Stop;
                 }
-            }
-            gdk::Key::Up if relevant_mods == gdk::ModifierType::ALT_MASK => {
-                move_selected_lines(&buffer, -1);
-                return glib::Propagation::Stop;
-            }
-            gdk::Key::Down if relevant_mods == gdk::ModifierType::ALT_MASK => {
-                move_selected_lines(&buffer, 1);
-                return glib::Propagation::Stop;
             }
             gdk::Key::BackSpace
                 if relevant_mods.is_empty() && auto_pair_enabled.get() && !buffer.has_selection() =>
