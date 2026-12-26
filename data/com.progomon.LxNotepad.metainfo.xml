@@ -58,17 +58,22 @@
   <screenshots>
     <screenshot type="default">
       <caption>Clean tabbed plain-text editor in Light theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.4/screenshots/light.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.5/screenshots/light.png</image>
     </screenshot>
     <screenshot>
       <caption>Clean tabbed plain-text editor in Dark theme</caption>
-      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.4/screenshots/dark.png</image>
+      <image>https://raw.githubusercontent.com/eyaqubali/lx-notepad/v0.1.5/screenshots/dark.png</image>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.1.5" date="2026-12-26">
+      <description>
+        <p>Fixed Save As, Open File, Backup, and Print dialogs under PR_SET_DUMPABLE=0 hardening (in-process file chooser on .deb, AppImage, source, and Snap) and removed automatic underlines on clickable links.</p>
+      </description>
+    </release>
     <release version="0.1.4" date="2026-12-26">
       <description>
         <p>Cleaner No Password Set lock dialog, reliable Save As flow with clearer wording, dynamic Undo/Redo enable/disable state, steady 2-character heading indicator (NT/H1/H2/H3), and updated .deb description.</p>

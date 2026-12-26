@@ -27,6 +27,16 @@ mod window;
 
 fn main() -> gtk4::glib::ExitCode {
     let hardening_status = hardening::apply_process_hardening();
+    // Keep PR_SET_DUMPABLE=0 hardening intact while avoiding xdg-desktop-portal calls
+    // that fail on `/proc/<pid>/root` outside Flatpak (native .deb, AppImage, source).
+    // Flatpak mounts portals via bubblewrap (`/.flatpak-info`).
+    if !std::path::Path::new("/.flatpak-info").exists()
+        && std::env::var_os("GTK_USE_PORTAL").is_none()
+    {
+        unsafe {
+            std::env::set_var("GTK_USE_PORTAL", "0");
+        }
+    }
     autolock::install_sigterm_handler();
     app::run(hardening_status)
 }

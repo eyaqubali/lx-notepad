@@ -817,11 +817,16 @@ fn prompt_backup_passphrase(
             state.show_toast("Backup passphrase must be at least 8 characters.");
             return;
         }
-        if is_export {
-            run_backup_export(&state, pass);
-        } else {
-            run_backup_restore(&state, pass);
-        }
+        let s_idle = s.clone();
+        glib::idle_add_local_once(move || {
+            if let Some(state) = s_idle.upgrade() {
+                if is_export {
+                    run_backup_export(&state, pass);
+                } else {
+                    run_backup_restore(&state, pass);
+                }
+            }
+        });
     });
     dialog.present(Some(parent));
 }
@@ -831,94 +836,107 @@ fn run_backup_export(state: &Rc<WindowState>, passphrase: Zeroizing<String>) {
     if let Some(store) = state.store.borrow().as_ref() {
         store.checkpoint();
     }
-    let file_dlg = gtk4::FileDialog::builder()
-        .title("Save Encrypted Backup")
-        .initial_name("lx-notepad-backup.ppbackup")
-        .modal(true)
-        .build();
+    let backup_filter = gtk4::FileFilter::new();
+    backup_filter.set_name(Some("Lx Notepad Backup (*.ppbackup)"));
+    backup_filter.add_suffix("ppbackup");
+    let all_filter = gtk4::FileFilter::new();
+    all_filter.set_name(Some("All files"));
+    all_filter.add_pattern("*");
+
     let s = Rc::downgrade(state);
-    file_dlg.save(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        let (Ok(file), Some(state)) = (res, s.upgrade()) else {
-            return;
-        };
-        let Some(dest) = file.path() else {
-            return;
-        };
-        let vault_path = state.vault_path();
-        let db_path = state.db_path();
-        let s2 = Rc::downgrade(&state);
-        glib::spawn_future_local(async move {
-            let result = gio::spawn_blocking(move || -> Result<(), String> {
-                let vault = fs::read(&vault_path).map_err(|e| e.to_string())?;
-                let db = fs::read(&db_path).map_err(|e| e.to_string())?;
-                let archive = create_encrypted_backup(&vault, &db, &passphrase)
-                    .map_err(|e| e.to_string())?;
-                fs::write(&dest, archive).map_err(|e| e.to_string())?;
-                ensure_secure_file(&dest)?;
-                Ok(())
-            })
-            .await;
-            if let Some(state) = s2.upgrade() {
-                match result {
-                    Ok(Ok(())) => state.show_toast("Encrypted backup saved."),
-                    Ok(Err(e)) => state.show_toast(&format!("Backup failed: {e}")),
-                    Err(_) => state.show_toast("Backup task failed."),
+    crate::file_actions::pick_save_file(
+        &state.window,
+        "Save Encrypted Backup",
+        "lx-notepad-backup.ppbackup",
+        None,
+        vec![backup_filter, all_filter],
+        move |dest| {
+            let Some(state) = s.upgrade() else {
+                return;
+            };
+            let vault_path = state.vault_path();
+            let db_path = state.db_path();
+            let pass_copy = Zeroizing::new(passphrase.to_string());
+            let s2 = Rc::downgrade(&state);
+            glib::spawn_future_local(async move {
+                let result = gio::spawn_blocking(move || -> Result<(), String> {
+                    let vault = fs::read(&vault_path).map_err(|e| e.to_string())?;
+                    let db = fs::read(&db_path).map_err(|e| e.to_string())?;
+                    let archive = create_encrypted_backup(&vault, &db, &pass_copy)
+                        .map_err(|e| e.to_string())?;
+                    fs::write(&dest, archive).map_err(|e| e.to_string())?;
+                    ensure_secure_file(&dest)?;
+                    Ok(())
+                })
+                .await;
+                if let Some(state) = s2.upgrade() {
+                    match result {
+                        Ok(Ok(())) => state.show_toast("Encrypted backup saved."),
+                        Ok(Err(e)) => state.show_toast(&format!("Backup failed: {e}")),
+                        Err(_) => state.show_toast("Backup task failed."),
+                    }
                 }
-            }
-        });
-    });
+            });
+        },
+    );
 }
 
 fn run_backup_restore(state: &Rc<WindowState>, passphrase: Zeroizing<String>) {
-    let file_dlg = gtk4::FileDialog::builder()
-        .title("Select Encrypted Backup")
-        .modal(true)
-        .build();
+    let backup_filter = gtk4::FileFilter::new();
+    backup_filter.set_name(Some("Lx Notepad Backup (*.ppbackup)"));
+    backup_filter.add_suffix("ppbackup");
+    let all_filter = gtk4::FileFilter::new();
+    all_filter.set_name(Some("All files"));
+    all_filter.add_pattern("*");
+
     let s = Rc::downgrade(state);
-    file_dlg.open(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        let (Ok(file), Some(state)) = (res, s.upgrade()) else {
-            return;
-        };
-        let Some(src) = file.path() else {
-            return;
-        };
-        let s2 = Rc::downgrade(&state);
-        glib::spawn_future_local(async move {
-            let result = gio::spawn_blocking(move || -> Result<(Vec<u8>, Vec<u8>), String> {
-                let archive = fs::read(&src).map_err(|e| e.to_string())?;
-                decrypt_encrypted_backup(&archive, &passphrase).map_err(|e| e.to_string())
-            })
-            .await;
-            let Some(state) = s2.upgrade() else {
+    crate::file_actions::pick_open_file(
+        &state.window,
+        "Select Encrypted Backup",
+        vec![backup_filter, all_filter],
+        move |src| {
+            let Some(state) = s.upgrade() else {
                 return;
             };
-            match result {
-                Ok(Ok((vault_bytes, db_bytes))) => {
-                    state.lock_vault();
-                    let vault_path = state.vault_path();
-                    let db_path = state.db_path();
-                    // Remove stale WAL/SHM sidecars before replacing main DB file.
-                    for suffix in ["-wal", "-shm", "-journal"] {
-                        let mut p = db_path.as_os_str().to_os_string();
-                        p.push(suffix);
-                        let _ = fs::remove_file(p);
+            let pass_copy = Zeroizing::new(passphrase.to_string());
+            let s2 = Rc::downgrade(&state);
+            glib::spawn_future_local(async move {
+                let result = gio::spawn_blocking(move || -> Result<(Vec<u8>, Vec<u8>), String> {
+                    let archive = fs::read(&src).map_err(|e| e.to_string())?;
+                    decrypt_encrypted_backup(&archive, &pass_copy).map_err(|e| e.to_string())
+                })
+                .await;
+                let Some(state) = s2.upgrade() else {
+                    return;
+                };
+                match result {
+                    Ok(Ok((vault_bytes, db_bytes))) => {
+                        state.lock_vault();
+                        let vault_path = state.vault_path();
+                        let db_path = state.db_path();
+                        // Remove stale WAL/SHM sidecars before replacing main DB file.
+                        for suffix in ["-wal", "-shm", "-journal"] {
+                            let mut p = db_path.as_os_str().to_os_string();
+                            p.push(suffix);
+                            let _ = fs::remove_file(p);
+                        }
+                        let write_ok = fs::write(&vault_path, vault_bytes).is_ok()
+                            && fs::write(&db_path, db_bytes).is_ok();
+                        let _ = ensure_secure_file(&vault_path);
+                        tighten_db_permissions(&db_path);
+                        if write_ok {
+                            crate::vault_ui::present_vault_screen(&state);
+                            state.show_toast("Backup restored. Unlock with the backup's vault password.");
+                        } else {
+                            state.show_toast("Could not write restored backup files.");
+                        }
                     }
-                    let write_ok = fs::write(&vault_path, vault_bytes).is_ok()
-                        && fs::write(&db_path, db_bytes).is_ok();
-                    let _ = ensure_secure_file(&vault_path);
-                    tighten_db_permissions(&db_path);
-                    if write_ok {
-                        crate::vault_ui::present_vault_screen(&state);
-                        state.show_toast("Backup restored. Unlock with the backup's vault password.");
-                    } else {
-                        state.show_toast("Could not write restored backup files.");
-                    }
+                    Ok(Err(e)) => state.show_toast(&format!("Restore failed: {e}")),
+                    Err(_) => state.show_toast("Restore task failed."),
                 }
-                Ok(Err(e)) => state.show_toast(&format!("Restore failed: {e}")),
-                Err(_) => state.show_toast("Restore task failed."),
-            }
-        });
-    });
+            });
+        },
+    );
 }
 
 fn build_default_app_page(

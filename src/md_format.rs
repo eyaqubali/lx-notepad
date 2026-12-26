@@ -89,7 +89,6 @@ impl MdTags {
         let code = buffer.create_tag(Some("progopad-md-code"), &[]).expect("create code tag");
 
         let link = buffer.create_tag(Some("progopad-md-link"), &[]).expect("create link tag");
-        link.set_underline(pango::Underline::Single);
 
         let marker = buffer.create_tag(Some("progopad-md-marker"), &[]).expect("create marker tag");
         marker.set_invisible(true);

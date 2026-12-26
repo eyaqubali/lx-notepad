@@ -4,6 +4,15 @@ All notable changes to **Lx Notepad** (by [Progomon](https://progomon.com), deve
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-26
+
+### Fixed
+- Fixed **Save As…**, **Open File…**, and **Backup Export / Restore** not opening outside Flatpak (especially on Snap and Ubuntu 26.04) where `PR_SET_DUMPABLE=0` blocked `xdg-desktop-portal` `/proc/<pid>/root` checks, by switching to in-process `gtk4::FileChooserDialog` (keeping `gtk4::FileDialog` inside Flatpak and keeping `PR_SET_DUMPABLE=0` hardening intact).
+- Set `GTK_USE_PORTAL=0` outside Flatpak before GTK starts so native **`Print (Ctrl+P)`** and system dialogs bypass the blocked portal.
+
+### Improved
+- Removed automatic underlines from clickable blue links in the editor (links remain blue, show a hand cursor on hover, and open on single click).
+
 ## [0.1.4] - 2026-12-26
 
 ### Improved

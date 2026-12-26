@@ -52,8 +52,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/eyaqubali/lx-notepad.git
-        tag: v0.1.4
-        # Update with: git rev-parse v0.1.4^{}
+        tag: v0.1.5
+        # Update with: git rev-parse v0.1.5^{}
         # commit: <full-40-char-commit-sha>
       # Generate offline Cargo sources before submitting to Flathub:
       # python3 flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json

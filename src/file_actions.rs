@@ -37,40 +37,180 @@ pub fn connect_file_drop(state: &Rc<WindowState>, root: &gtk4::Box) {
     root.add_controller(drop_target);
 }
 
-pub fn show_open_file_dialog(state: &Rc<WindowState>) {
-    let filters = build_file_filters();
-    let default_filter = filters
-        .item(0)
-        .and_then(|o| o.downcast::<gtk4::FileFilter>().ok());
-    let dialog = gtk4::FileDialog::builder()
-        .title("Open File")
-        .modal(true)
-        .filters(&filters)
-        .build();
-    if let Some(filter) = default_filter {
-        dialog.set_default_filter(Some(&filter));
-    }
+fn is_flatpak() -> bool {
+    Path::new("/.flatpak-info").exists()
+}
 
-    let s = Rc::downgrade(state);
-    dialog.open(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        let Some(state) = s.upgrade() else {
-            return;
-        };
-        match res {
+/// Opens a file chooser that works reliably even with `PR_SET_DUMPABLE=0` hardening.
+/// Uses in-process `FileChooserDialog` on `.deb`, `.AppImage`, source, and Snap
+/// (where `xdg-desktop-portal` blocks `/proc/<pid>/root`), and `FileDialog` inside Flatpak.
+pub fn pick_open_file(
+    parent: &adw::ApplicationWindow,
+    title: &str,
+    filters: Vec<gtk4::FileFilter>,
+    on_pick: impl Fn(PathBuf) + 'static,
+) {
+    if is_flatpak() {
+        let store = gio::ListStore::new::<gtk4::FileFilter>();
+        for f in &filters {
+            store.append(f);
+        }
+        let dialog = gtk4::FileDialog::builder()
+            .title(title)
+            .modal(true)
+            .filters(&store)
+            .build();
+        if let Some(first) = filters.first() {
+            dialog.set_default_filter(Some(first));
+        }
+        let parent_weak = parent.downgrade();
+        dialog.open(Some(parent), gio::Cancellable::NONE, move |res| match res {
             Ok(file) => {
                 if let Some(path) = file.path() {
-                    open_external_path(&state, path);
+                    on_pick(path);
                 }
             }
             Err(err) => {
-                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed) {
+                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed)
+                    && let Some(parent) = parent_weak.upgrade()
+                {
+                    show_error_dialog(&parent, "Could Not Open File Dialog", &err.to_string());
+                }
+            }
+        });
+        return;
+    }
+
+    #[allow(deprecated)]
+    {
+        let dialog = gtk4::FileChooserDialog::new(
+            Some(title),
+            Some(parent),
+            gtk4::FileChooserAction::Open,
+            &[
+                ("Cancel", gtk4::ResponseType::Cancel),
+                ("Open", gtk4::ResponseType::Accept),
+            ],
+        );
+        dialog.set_modal(true);
+        dialog.set_default_response(gtk4::ResponseType::Accept);
+        for f in &filters {
+            dialog.add_filter(f);
+        }
+        if let Some(first) = filters.first() {
+            dialog.set_filter(first);
+        }
+        dialog.connect_response(move |dlg, resp| {
+            let picked = if resp == gtk4::ResponseType::Accept {
+                dlg.file().and_then(|f| f.path())
+            } else {
+                None
+            };
+            dlg.destroy();
+            if let Some(path) = picked {
+                on_pick(path);
+            }
+        });
+        dialog.present();
+    }
+}
+
+/// Opens a Save As file chooser that works reliably even with `PR_SET_DUMPABLE=0` hardening.
+/// Uses in-process `FileChooserDialog` on `.deb`, `.AppImage`, source, and Snap
+/// (where `xdg-desktop-portal` blocks `/proc/<pid>/root`), and `FileDialog` inside Flatpak.
+pub fn pick_save_file(
+    parent: &adw::ApplicationWindow,
+    title: &str,
+    initial_name: &str,
+    initial_folder: Option<&Path>,
+    filters: Vec<gtk4::FileFilter>,
+    on_pick: impl Fn(PathBuf) + 'static,
+) {
+    if is_flatpak() {
+        let store = gio::ListStore::new::<gtk4::FileFilter>();
+        for f in &filters {
+            store.append(f);
+        }
+        let dialog = gtk4::FileDialog::builder()
+            .title(title)
+            .modal(true)
+            .initial_name(initial_name)
+            .filters(&store)
+            .build();
+        if let Some(first) = filters.first() {
+            dialog.set_default_filter(Some(first));
+        }
+        if let Some(folder) = initial_folder {
+            dialog.set_initial_folder(Some(&gio::File::for_path(folder)));
+        }
+        let parent_weak = parent.downgrade();
+        dialog.save(Some(parent), gio::Cancellable::NONE, move |res| match res {
+            Ok(file) => {
+                if let Some(path) = file.path() {
+                    on_pick(path);
+                } else if let Some(parent) = parent_weak.upgrade() {
                     show_error_dialog(
-                        &state.window,
-                        "Could Not Open File Dialog",
-                        &err.to_string(),
+                        &parent,
+                        "Could Not Save File",
+                        "Selected location is not a local file path.",
                     );
                 }
             }
+            Err(err) => {
+                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed)
+                    && let Some(parent) = parent_weak.upgrade()
+                {
+                    show_error_dialog(&parent, "Could Not Open Save Dialog", &err.to_string());
+                }
+            }
+        });
+        return;
+    }
+
+    #[allow(deprecated)]
+    {
+        let dialog = gtk4::FileChooserDialog::new(
+            Some(title),
+            Some(parent),
+            gtk4::FileChooserAction::Save,
+            &[
+                ("Cancel", gtk4::ResponseType::Cancel),
+                ("Save", gtk4::ResponseType::Accept),
+            ],
+        );
+        dialog.set_modal(true);
+        dialog.set_default_response(gtk4::ResponseType::Accept);
+        dialog.set_current_name(initial_name);
+        if let Some(folder) = initial_folder {
+            let _ = dialog.set_current_folder(Some(&gio::File::for_path(folder)));
+        }
+        for f in &filters {
+            dialog.add_filter(f);
+        }
+        if let Some(first) = filters.first() {
+            dialog.set_filter(first);
+        }
+        dialog.connect_response(move |dlg, resp| {
+            let picked = if resp == gtk4::ResponseType::Accept {
+                dlg.file().and_then(|f| f.path())
+            } else {
+                None
+            };
+            dlg.destroy();
+            if let Some(path) = picked {
+                on_pick(path);
+            }
+        });
+        dialog.present();
+    }
+}
+
+pub fn show_open_file_dialog(state: &Rc<WindowState>) {
+    let filters = build_file_filters();
+    let s = Rc::downgrade(state);
+    pick_open_file(&state.window, "Open File", filters, move |path| {
+        if let Some(state) = s.upgrade() {
+            open_external_path(&state, path);
         }
     });
 }
@@ -259,72 +399,46 @@ fn show_save_as_file_dialog(state: &Rc<WindowState>, tab_id: u64) {
         return;
     };
     let filters = build_file_filters();
-    let default_filter = filters
-        .item(0)
-        .and_then(|o| o.downcast::<gtk4::FileFilter>().ok());
-    let dialog = gtk4::FileDialog::builder()
-        .title("Save As")
-        .modal(true)
-        .initial_name(suggest_save_filename(&tab))
-        .filters(&filters)
-        .build();
-    if let Some(filter) = default_filter {
-        dialog.set_default_filter(Some(&filter));
-    }
-
-    if let Some(info) = tab.external_file.borrow().as_ref()
-        && let Some(parent) = info.path.parent()
-    {
-        dialog.set_initial_folder(Some(&gio::File::for_path(parent)));
-    }
+    let initial_name = suggest_save_filename(&tab);
+    let initial_folder = tab
+        .external_file
+        .borrow()
+        .as_ref()
+        .and_then(|info| info.path.parent().map(Path::to_path_buf));
 
     let s = Rc::downgrade(state);
-    dialog.save(Some(&state.window), gio::Cancellable::NONE, move |res| {
-        let Some(state) = s.upgrade() else {
-            return;
-        };
-        match res {
-            Ok(file) => {
-                let Some(mut path) = file.path() else {
-                    show_error_dialog(
-                        &state.window,
-                        "Could Not Save File",
-                        "Selected location is not a local file path.",
-                    );
-                    return;
-                };
-                let Some(tab) = state.tab_by_id(tab_id) else {
-                    return;
-                };
-                if path.extension().is_none() && !is_supported_path(&path) {
-                    path.set_extension("txt");
-                } else if is_known_binary_path(&path) {
-                    show_error_dialog(
-                        &state.window,
-                        "Unsupported File Format",
-                        &unsupported_file_message(&path),
-                    );
-                    return;
-                }
-                let encoding = tab
-                    .external_file
-                    .borrow()
-                    .as_ref()
-                    .map(|i| i.encoding)
-                    .unwrap_or(FileEncoding::Utf8);
-                perform_write_to_disk(&state, &tab, &path, encoding);
+    pick_save_file(
+        &state.window,
+        "Save As",
+        &initial_name,
+        initial_folder.as_deref(),
+        filters,
+        move |mut path| {
+            let Some(state) = s.upgrade() else {
+                return;
+            };
+            let Some(tab) = state.tab_by_id(tab_id) else {
+                return;
+            };
+            if path.extension().is_none() && !is_supported_path(&path) {
+                path.set_extension("txt");
+            } else if is_known_binary_path(&path) {
+                show_error_dialog(
+                    &state.window,
+                    "Unsupported File Format",
+                    &unsupported_file_message(&path),
+                );
+                return;
             }
-            Err(err) => {
-                if err.kind::<gtk4::DialogError>() != Some(gtk4::DialogError::Dismissed) {
-                    show_error_dialog(
-                        &state.window,
-                        "Could Not Open Save Dialog",
-                        &err.to_string(),
-                    );
-                }
-            }
-        }
-    });
+            let encoding = tab
+                .external_file
+                .borrow()
+                .as_ref()
+                .map(|i| i.encoding)
+                .unwrap_or(FileEncoding::Utf8);
+            perform_write_to_disk(&state, &tab, &path, encoding);
+        },
+    );
 }
 
 fn perform_write_to_disk(
@@ -357,9 +471,7 @@ fn perform_write_to_disk(
     }
 }
 
-fn build_file_filters() -> gio::ListStore {
-    let store = gio::ListStore::new::<gtk4::FileFilter>();
-
+fn build_file_filters() -> Vec<gtk4::FileFilter> {
     let supported = gtk4::FileFilter::new();
     supported.set_name(Some("Supported plain-text files (58 formats + dotfiles)"));
     for ext in SUPPORTED_EXTENSIONS {
@@ -377,14 +489,12 @@ fn build_file_filters() -> gio::ListStore {
             }
         }
     }
-    store.append(&supported);
 
     let all = gtk4::FileFilter::new();
     all.set_name(Some("All files"));
     all.add_pattern("*");
-    store.append(&all);
 
-    store
+    vec![supported, all]
 }
 
 fn show_error_dialog(parent: &adw::ApplicationWindow, heading: &str, body: &str) {

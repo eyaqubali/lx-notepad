@@ -80,7 +80,7 @@ Download from **[GitHub Releases (Latest)](https://github.com/eyaqubali/lx-notep
 
 - **Ubuntu / Debian (`.deb` — 1.5 MB):**
   ```bash
-  sudo apt install ./lx-notepad_0.1.4_amd64.deb
+  sudo apt install ./lx-notepad_0.1.5_amd64.deb
   ```
 - **Portable `.AppImage`:**
   ```bash
